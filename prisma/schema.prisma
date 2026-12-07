@@ -1,0 +1,590 @@
+// BrewQR — QR-based cafe ordering, payment and kitchen management
+// All money is stored as INTEGER PAISE (₹1 = 100 paise). Never floats.
+// Extra integrity rules (CHECK constraints + immutable-ledger triggers) live in
+// prisma/migrations/0001_init/migration.sql below the Prisma-generated DDL.
+
+generator client {
+  provider        = "prisma-client-js"
+  engineType      = "client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────────── Enums ─────────────────────────────
+
+enum Role {
+  OWNER
+  CASHIER
+  KITCHEN
+  CUSTOMER
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT // created, waiting for payment / approval
+  CONFIRMED // payment or credit authorized → KOT sent to kitchen
+  COMPLETED // served
+  CANCELLED
+}
+
+enum PaymentStatus {
+  INITIATED
+  PENDING
+  AUTHORIZED
+  PAID
+  FAILED
+  REJECTED
+  REFUND_PENDING
+  REFUNDED
+}
+
+enum PaymentMethod {
+  UPI
+  WALLET
+  COUNTER
+  UDHAAR
+}
+
+enum PaymentPurpose {
+  ORDER
+  WALLET_TOPUP
+}
+
+enum GatewayProvider {
+  RAZORPAY
+  MOCK
+}
+
+enum CounterMode {
+  CASH
+  CARD
+}
+
+enum KotStatus {
+  NEW
+  PREPARING
+  READY
+  SERVED
+}
+
+enum ItemPrepStatus {
+  PENDING
+  PREPARING
+  READY
+}
+
+enum LedgerDirection {
+  CREDIT
+  DEBIT
+}
+
+enum WalletEntryReason {
+  TOPUP
+  ORDER_PAYMENT
+  REFUND
+  UDHAAR_EXCESS_REFUND
+  ADJUSTMENT
+}
+
+enum CreditEntryType {
+  CHARGE // order placed on credit → outstanding increases
+  REPAYMENT // customer repays → outstanding decreases
+  REVERSAL // order refunded/cancelled → outstanding decreases
+}
+
+enum RepaymentMode {
+  CASH
+  CARD
+  UPI
+  WALLET
+}
+
+enum RefundStatus {
+  PENDING
+  PROCESSED
+  FAILED
+}
+
+enum AttemptStatus {
+  CREATED
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  SIGNATURE_INVALID
+  AMOUNT_MISMATCH
+}
+
+// ───────────────────────────── Identity ─────────────────────────────
+
+model Cafe {
+  id           String   @id @default(cuid())
+  name         String
+  slug         String   @unique
+  tagline      String?
+  address      String?
+  phone        String?
+  taxBps       Int      @default(500) // 500 = 5.00% GST
+  serviceBps   Int      @default(0)
+  currency     String   @default("INR")
+  udhaarGlobal Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  users      User[]
+  tables     CafeTable[]
+  categories Category[]
+  orders     Order[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  cafeId       String
+  cafe         Cafe     @relation(fields: [cafeId], references: [id])
+  name         String
+  email        String?  @unique
+  phone        String?  @unique
+  passwordHash String
+  role         Role
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sessions          Session[]
+  wallet            Wallet?
+  credit            CustomerCredit?
+  orders            Order[]           @relation("CustomerOrders")
+  notifications     Notification[]
+  auditLogs         AuditLog[]
+  approvedPayments  Payment[]         @relation("PaymentDecider")
+  creditAuthorized  CustomerCredit[]  @relation("CreditAuthorizer")
+  creditEntries     CreditLedger[]    @relation("CreditRecorder")
+  walletEntries     WalletLedger[]    @relation("WalletActor")
+  refundsInitiated  Refund[]          @relation("RefundInitiator")
+  statusChanges     PaymentStatusHistory[]
+
+  @@index([cafeId, role])
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  tokenHash  String   @unique // sha256 of the cookie token; raw token never stored
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent  String?
+  ip         String?
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// ───────────────────────────── Tables & QR ─────────────────────────────
+
+model CafeTable {
+  id        String   @id @default(cuid())
+  cafeId    String
+  cafe      Cafe     @relation(fields: [cafeId], references: [id])
+  number    Int
+  label     String
+  seats     Int      @default(4)
+  zone      String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  qrTokens QrToken[]
+  orders   Order[]
+
+  @@unique([cafeId, number])
+}
+
+model QrToken {
+  id        String    @id @default(cuid())
+  tableId   String
+  table     CafeTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  token     String    @unique // unguessable random token printed in the QR
+  isActive  Boolean   @default(true)
+  scanCount Int       @default(0)
+  createdAt DateTime  @default(now())
+  revokedAt DateTime?
+
+  @@index([tableId, isActive])
+}
+
+// ───────────────────────────── Menu ─────────────────────────────
+
+model Category {
+  id        String     @id @default(cuid())
+  cafeId    String
+  cafe      Cafe       @relation(fields: [cafeId], references: [id])
+  name      String
+  slug      String
+  icon      String?
+  sortOrder Int        @default(0)
+  isActive  Boolean    @default(true)
+  items     MenuItem[]
+
+  @@unique([cafeId, slug])
+}
+
+model MenuItem {
+  id          String   @id @default(cuid())
+  categoryId  String
+  category    Category @relation(fields: [categoryId], references: [id])
+  name        String
+  description String
+  pricePaise  Int
+  imageUrl    String?
+  isVeg       Boolean  @default(true)
+  isAvailable Boolean  @default(true)
+  isFeatured  Boolean  @default(false)
+  prepMinutes Int      @default(10)
+  tags        String[] @default([])
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  addOns     AddOn[]
+  orderItems OrderItem[]
+
+  @@index([categoryId, isAvailable])
+}
+
+model AddOn {
+  id         String   @id @default(cuid())
+  menuItemId String
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  groupName  String   @default("Add-ons") // e.g. "Size", "Milk", "Extras"
+  name       String
+  pricePaise Int      @default(0)
+  isActive   Boolean  @default(true)
+
+  @@index([menuItemId])
+}
+
+// ───────────────────────────── Orders ─────────────────────────────
+
+model Order {
+  id             String        @id @default(cuid())
+  orderNumber    Int           @unique @default(autoincrement())
+  cafeId         String
+  cafe           Cafe          @relation(fields: [cafeId], references: [id])
+  tableId        String
+  table          CafeTable     @relation(fields: [tableId], references: [id])
+  customerId     String
+  customer       User          @relation("CustomerOrders", fields: [customerId], references: [id])
+  status         OrderStatus   @default(PENDING_PAYMENT)
+  paymentMethod  PaymentMethod
+  // Denormalised mirror of payment.status, kept in sync inside the same DB transaction.
+  paymentStatus  PaymentStatus @default(INITIATED)
+  subtotalPaise  Int
+  taxPaise       Int
+  servicePaise   Int           @default(0)
+  totalPaise     Int
+  notes          String?
+  idempotencyKey String
+  cancelReason   String?
+  cancelledAt    DateTime?
+  confirmedAt    DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  items         OrderItem[]
+  payment       Payment?
+  kot           Kot?
+  notifications Notification[]
+  creditEntries CreditLedger[]
+
+  @@unique([customerId, idempotencyKey])
+  @@index([cafeId, createdAt])
+  @@index([status])
+  @@index([paymentStatus])
+}
+
+model OrderItem {
+  id             String         @id @default(cuid())
+  orderId        String
+  order          Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItemId     String
+  menuItem       MenuItem       @relation(fields: [menuItemId], references: [id])
+  nameSnapshot   String
+  unitPricePaise Int
+  addOnsSnapshot Json           @default("[]") // [{id,name,groupName,pricePaise}]
+  addOnsPaise    Int            @default(0)
+  quantity       Int
+  lineTotalPaise Int
+  instructions   String?
+  prepStatus     ItemPrepStatus @default(PENDING)
+
+  @@index([orderId])
+}
+
+// ───────────────────────────── Payments ─────────────────────────────
+
+model Payment {
+  id                String          @id @default(cuid())
+  txnRef            String          @unique // human readable internal transaction id e.g. PAY-20261207-AB12CD
+  purpose           PaymentPurpose
+  orderId           String?         @unique // one payment per order
+  order             Order?          @relation(fields: [orderId], references: [id])
+  walletId          String? // set for WALLET_TOPUP payments
+  wallet            Wallet?         @relation(fields: [walletId], references: [id])
+  customerId        String
+  method            PaymentMethod
+  provider          GatewayProvider? // only for UPI (Razorpay or clearly-labelled MOCK)
+  amountPaise       Int
+  currency          String          @default("INR")
+  status            PaymentStatus   @default(INITIATED)
+  idempotencyKey    String          @unique
+  providerOrderId   String?         @unique
+  providerPaymentId String?         @unique
+  counterMode       CounterMode?
+  cardReference     String?
+  decidedById       String?
+  decidedBy         User?           @relation("PaymentDecider", fields: [decidedById], references: [id])
+  decidedAt         DateTime?
+  rejectionReason   String?
+  failureReason     String?
+  paidAt            DateTime?
+  isDemo            Boolean         @default(false)
+  version           Int             @default(0)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  attempts      PaymentAttempt[]
+  history       PaymentStatusHistory[]
+  refunds       Refund[]
+  walletEntries WalletLedger[]
+
+  @@index([status, method])
+  @@index([customerId])
+  @@index([createdAt])
+}
+
+model PaymentAttempt {
+  id                String        @id @default(cuid())
+  paymentId         String
+  payment           Payment       @relation(fields: [paymentId], references: [id])
+  provider          GatewayProvider
+  providerOrderId   String
+  providerPaymentId String?
+  status            AttemptStatus
+  amountPaise       Int?
+  method            String? // upi / card / netbanking as reported by gateway
+  errorCode         String?
+  errorDescription  String?
+  source            String // CHECKOUT_CALLBACK | WEBHOOK | RECONCILE | SIMULATOR
+  raw               Json?
+  createdAt         DateTime      @default(now())
+
+  @@index([paymentId])
+  @@index([providerPaymentId])
+}
+
+model PaymentStatusHistory {
+  id         String         @id @default(cuid())
+  paymentId  String
+  payment    Payment        @relation(fields: [paymentId], references: [id])
+  fromStatus PaymentStatus?
+  toStatus   PaymentStatus
+  actorId    String?
+  actor      User?          @relation(fields: [actorId], references: [id])
+  source     String // CUSTOMER | CASHIER | OWNER | WEBHOOK | SYSTEM | RECONCILE
+  note       String?
+  createdAt  DateTime       @default(now())
+
+  @@index([paymentId, createdAt])
+}
+
+model WebhookEvent {
+  id          String          @id @default(cuid())
+  provider    GatewayProvider
+  eventId     String
+  eventType   String
+  payload     Json
+  signatureOk Boolean
+  processedAt DateTime?
+  error       String?
+  receivedAt  DateTime        @default(now())
+
+  @@unique([provider, eventId])
+}
+
+// Demo-only gateway state. Clearly separate from Razorpay so a mock success can
+// never be mistaken for a real one (Payment.provider = MOCK, Payment.isDemo = true).
+model MockGatewayOrder {
+  id          String   @id // order_DEMO_xxx
+  amountPaise Int
+  currency    String   @default("INR")
+  receipt     String
+  status      String   @default("created") // created | attempted | paid
+  createdAt   DateTime @default(now())
+  payments    MockGatewayPayment[]
+}
+
+model MockGatewayPayment {
+  id          String           @id // pay_DEMO_xxx
+  orderId     String
+  order       MockGatewayOrder @relation(fields: [orderId], references: [id])
+  amountPaise Int
+  status      String // created | authorized | captured | failed | refunded
+  method      String           @default("upi")
+  vpa         String?
+  errorCode   String?
+  createdAt   DateTime         @default(now())
+}
+
+// ───────────────────────────── Wallet ─────────────────────────────
+
+model Wallet {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  user         User     @relation(fields: [userId], references: [id])
+  balancePaise Int      @default(0) // CHECK (balancePaise >= 0) in migration
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  entries  WalletLedger[]
+  payments Payment[]
+}
+
+// Immutable: UPDATE/DELETE blocked by trigger.
+model WalletLedger {
+  id                String            @id @default(cuid())
+  entryRef          String            @unique // WLT-xxxx
+  walletId          String
+  wallet            Wallet            @relation(fields: [walletId], references: [id])
+  direction         LedgerDirection
+  reason            WalletEntryReason
+  amountPaise       Int // CHECK (> 0)
+  balanceAfterPaise Int // CHECK (>= 0)
+  paymentId         String?
+  payment           Payment?          @relation(fields: [paymentId], references: [id])
+  orderId           String?
+  idempotencyKey    String            @unique
+  actorId           String?
+  actor             User?             @relation("WalletActor", fields: [actorId], references: [id])
+  note              String?
+  isDemo            Boolean           @default(false)
+  createdAt         DateTime          @default(now())
+
+  @@index([walletId, createdAt])
+}
+
+// ───────────────────────────── Udhaar (credit) ─────────────────────────────
+
+model CustomerCredit {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  user             User     @relation(fields: [userId], references: [id])
+  isEnabled        Boolean  @default(false)
+  limitPaise       Int      @default(0)
+  outstandingPaise Int      @default(0) // CHECK (>= 0)
+  authorizedById   String?
+  authorizedBy     User?    @relation("CreditAuthorizer", fields: [authorizedById], references: [id])
+  authorizedAt     DateTime?
+  revokedAt        DateTime?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  entries CreditLedger[]
+}
+
+// Immutable: UPDATE/DELETE blocked by trigger.
+model CreditLedger {
+  id                   String          @id @default(cuid())
+  entryRef             String          @unique // UDH-xxxx
+  creditId             String
+  credit               CustomerCredit  @relation(fields: [creditId], references: [id])
+  type                 CreditEntryType
+  amountPaise          Int // CHECK (> 0)
+  outstandingAfterPaise Int // CHECK (>= 0)
+  orderId              String?
+  order                Order?          @relation(fields: [orderId], references: [id])
+  paymentId            String?
+  repaymentMode        RepaymentMode?
+  reference            String?
+  recordedById         String?
+  recordedBy           User?           @relation("CreditRecorder", fields: [recordedById], references: [id])
+  idempotencyKey       String          @unique
+  note                 String?
+  createdAt            DateTime        @default(now())
+
+  @@index([creditId, createdAt])
+}
+
+// ───────────────────────────── Kitchen ─────────────────────────────
+
+model Kot {
+  id         String    @id @default(cuid())
+  kotNumber  Int       @unique @default(autoincrement())
+  orderId    String    @unique // one KOT per order → duplicate KOT impossible
+  order      Order     @relation(fields: [orderId], references: [id])
+  status     KotStatus @default(NEW)
+  printCount Int       @default(0)
+  acceptedAt DateTime?
+  readyAt    DateTime?
+  servedAt   DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([status, createdAt])
+}
+
+// ───────────────────────────── Refunds ─────────────────────────────
+
+model Refund {
+  id               String       @id @default(cuid())
+  refundRef        String       @unique
+  paymentId        String
+  payment          Payment      @relation(fields: [paymentId], references: [id])
+  amountPaise      Int
+  status           RefundStatus @default(PENDING)
+  reason           String
+  providerRefundId String?      @unique
+  initiatedById    String?
+  initiatedBy      User?        @relation("RefundInitiator", fields: [initiatedById], references: [id])
+  idempotencyKey   String       @unique
+  processedAt      DateTime?
+  createdAt        DateTime     @default(now())
+
+  @@index([paymentId])
+}
+
+// ───────────────────────────── Notifications & audit ─────────────────────────────
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orderId   String?
+  order     Order?    @relation(fields: [orderId], references: [id])
+  type      String
+  title     String
+  body      String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt])
+}
+
+// Append-only (trigger-protected).
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id])
+  actorRole  String
+  action     String
+  entityType String
+  entityId   String
+  metadata   Json     @default("{}")
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@index([action])
+}

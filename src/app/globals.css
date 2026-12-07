@@ -1,0 +1,33 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  @apply bg-cream font-sans text-ink antialiased;
+  font-feature-settings: "ss01", "cv11";
+}
+
+h1, h2, .font-display {
+  font-optical-sizing: auto;
+}
+
+.scrollbar-none::-webkit-scrollbar { display: none; }
+.scrollbar-none { scrollbar-width: none; }
+
+.grain {
+  background-image: radial-gradient(rgba(59, 36, 24, 0.05) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: white; }
+}

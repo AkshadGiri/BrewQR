@@ -1,0 +1,46 @@
+import type { GatewayProvider } from "@prisma/client";
+import { RazorpayGateway } from "./razorpay";
+import { MockGateway } from "./mock";
+import type { PaymentGateway } from "./types";
+
+export * from "./types";
+
+type Overrides = { razorpay?: PaymentGateway; mock?: PaymentGateway };
+const g = globalThis as unknown as { __brewqrGateways?: Overrides };
+
+/** Tests may inject gateways (e.g. RazorpayGateway with a stubbed HTTP layer). */
+export function setGatewayOverrides(o: Overrides | undefined) {
+  g.__brewqrGateways = o;
+}
+
+export function razorpayConfigured() {
+  return !!(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
+}
+
+/** Which provider NEW UPI payments use. PAYMENT_GATEWAY = razorpay | mock | auto (default). */
+export function activeProvider(): GatewayProvider {
+  const mode = (process.env.PAYMENT_GATEWAY ?? "auto").toLowerCase();
+  if (mode === "razorpay") return "RAZORPAY";
+  if (mode === "mock") return "MOCK";
+  return razorpayConfigured() || g.__brewqrGateways?.razorpay ? "RAZORPAY" : "MOCK";
+}
+
+let rzp: RazorpayGateway | undefined;
+let mock: MockGateway | undefined;
+
+export function getGateway(provider: GatewayProvider): PaymentGateway {
+  if (provider === "RAZORPAY") {
+    if (g.__brewqrGateways?.razorpay) return g.__brewqrGateways.razorpay;
+    rzp ??= new RazorpayGateway(process.env.RAZORPAY_KEY_ID ?? "", process.env.RAZORPAY_KEY_SECRET ?? "", process.env.RAZORPAY_WEBHOOK_SECRET ?? "");
+    return rzp;
+  }
+  if (g.__brewqrGateways?.mock) return g.__brewqrGateways.mock;
+  mock ??= new MockGateway();
+  return mock;
+}
+
+export function getMockGateway(): MockGateway {
+  const m = getGateway("MOCK");
+  if (!(m instanceof MockGateway)) throw new Error("Mock gateway overridden");
+  return m;
+}
