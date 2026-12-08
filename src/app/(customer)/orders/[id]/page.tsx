@@ -119,13 +119,13 @@ export default function OrderPage() {
         </section>
 
         {!cancelled && (
-          <section className="rounded-3xl border border-cream-200 bg-white p-5 shadow-card">
+          <section className="rounded-3xl border border-cream-200 bg-surface p-5 shadow-card">
             <ol className="relative flex justify-between">
               <div className="absolute left-3 right-3 top-3 h-0.5 bg-cream-200" aria-hidden />
               <div className="absolute left-3 top-3 h-0.5 bg-sage transition-all duration-700" style={{ width: `calc(${(Math.max(0, current === -1 ? steps.length - 1 : current - 1) / (steps.length - 1)) * 100}% - 0.75rem)` }} aria-hidden />
               {steps.map((s, i) => (
                 <li key={s.key} className="relative z-10 flex w-14 flex-col items-center text-center">
-                  <span className={cn("flex h-6 w-6 items-center justify-center rounded-full border-2 bg-white", s.done ? "border-sage bg-sage text-white" : i === current ? "border-clay" : "border-cream-300")}>
+                  <span className={cn("flex h-6 w-6 items-center justify-center rounded-full border-2 bg-surface", s.done ? "border-sage bg-sage text-white" : i === current ? "border-clay" : "border-cream-300")}>
                     {s.done ? <Check className="h-3.5 w-3.5" /> : i === current ? <span className="h-2 w-2 animate-pulse rounded-full bg-clay" /> : null}
                   </span>
                   <span className={cn("mt-1.5 text-[11px] font-semibold", s.done ? "text-ink" : "text-ink-300")}>{s.label}</span>
@@ -137,7 +137,7 @@ export default function OrderPage() {
         )}
 
         {/* Payment card */}
-        <section className="rounded-3xl border border-cream-200 bg-white p-5 shadow-card">
+        <section className="rounded-3xl border border-cream-200 bg-surface p-5 shadow-card">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-bold uppercase tracking-[0.15em] text-ink-400">Payment</h3>
             <div className="flex items-center gap-1.5">{p.isDemo && <DemoBadge />}<PaymentStatusBadge status={p.status} /></div>
@@ -162,7 +162,7 @@ export default function OrderPage() {
               )}
               {p.method === "COUNTER" && (
                 <div className="rounded-2xl border-2 border-dashed border-saffron bg-saffron-50 p-4 text-center">
-                  <p className="text-xs font-bold uppercase tracking-wide text-[#7a4f06]">Show this at the counter</p>
+                  <p className="text-xs font-bold uppercase tracking-wide text-saffron-700">Show this at the counter</p>
                   <p className="mt-1 font-display text-4xl font-semibold">#{order.orderNumber}</p>
                   <p className="text-sm text-ink-500">Table {order.table.label.replace("T", "")} · {formatINR(order.totalPaise, { decimals: true })}</p>
                   <p className="mt-2 text-xs text-ink-400">The kitchen starts as soon as the cashier approves.</p>
@@ -174,7 +174,7 @@ export default function OrderPage() {
         </section>
 
         {/* Items */}
-        <section className="rounded-3xl border border-cream-200 bg-white p-5 shadow-card">
+        <section className="rounded-3xl border border-cream-200 bg-surface p-5 shadow-card">
           <h3 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.15em] text-ink-400"><Receipt className="h-4 w-4" /> Items</h3>
           <ul className="divide-y divide-cream-200">
             {order.items.map((i) => (
@@ -185,7 +185,7 @@ export default function OrderPage() {
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
                   <span className="text-sm tabular-nums">{formatINR(i.lineTotalPaise)}</span>
-                  {order.kot && !cancelled && <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold uppercase", i.prepStatus === "READY" ? "bg-sage-50 text-sage-700" : i.prepStatus === "PREPARING" ? "bg-saffron-50 text-[#7a4f06]" : "bg-cream-200 text-ink-400")}>{i.prepStatus.toLowerCase()}</span>}
+                  {order.kot && !cancelled && <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold uppercase", i.prepStatus === "READY" ? "bg-sage-50 text-sage-700" : i.prepStatus === "PREPARING" ? "bg-saffron-50 text-saffron-700" : "bg-cream-200 text-ink-400")}>{i.prepStatus.toLowerCase()}</span>}
                 </div>
               </li>
             ))}
@@ -198,7 +198,7 @@ export default function OrderPage() {
           </dl>
         </section>
 
-        <details className="rounded-3xl border border-cream-200 bg-white p-5 text-sm shadow-card">
+        <details className="rounded-3xl border border-cream-200 bg-surface p-5 text-sm shadow-card">
           <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.15em] text-ink-400">Payment timeline</summary>
           <ol className="mt-3 space-y-2">
             {p.history.map((h, i) => (

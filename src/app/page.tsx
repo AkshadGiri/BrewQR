@@ -4,6 +4,7 @@ import { ArrowRight, MapPin, Phone, QrCode, ScanLine, UtensilsCrossed, Wallet } 
 import { prisma } from "@/lib/db";
 import { currentUser, homeForRole } from "@/lib/auth";
 import { LogoutButton } from "@/components/staff/logout";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export const dynamic = "force-dynamic";
 
@@ -32,14 +33,16 @@ export default async function Home() {
         </Link>
         {user ? (
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <Link href={homeForRole(user.role)} className="flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-cream-50">
               {DESTINATION[user.role]} <ArrowRight className="h-4 w-4" />
             </Link>
-            <LogoutButton className="rounded-full border border-cream-300 bg-white px-4" />
+            <LogoutButton className="rounded-full border border-cream-300 bg-surface px-4" />
           </div>
         ) : (
           <div className="flex items-center gap-2">
-            <Link href="/login" className="rounded-full border border-cream-300 bg-white px-4 py-2 text-sm font-semibold">Log in</Link>
+            <ThemeToggle />
+            <Link href="/login" className="rounded-full border border-cream-300 bg-surface px-4 py-2 text-sm font-semibold">Log in</Link>
             <Link href="/register" className="rounded-full bg-ink px-4 py-2 text-sm font-semibold text-cream-50">Sign up</Link>
           </div>
         )}
@@ -62,10 +65,10 @@ export default async function Home() {
           </div>
         </section>
 
-        <section className="border-t border-cream-200 bg-white/60">
+        <section className="border-t border-cream-200 bg-surface/60">
           <div className="mx-auto grid max-w-6xl gap-4 px-5 py-10 sm:grid-cols-3">
             {STEPS.map((s, i) => (
-              <div key={s.title} className="rounded-2xl border border-cream-200 bg-white p-5">
+              <div key={s.title} className="rounded-2xl border border-cream-200 bg-surface p-5">
                 <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-ink text-cream-50"><s.icon className="h-5 w-5" /></span>
                 <p className="mt-4 text-xs font-bold uppercase tracking-[0.15em] text-ink-300">Step {i + 1}</p>
                 <h2 className="mt-1 text-[17px] font-bold">{s.title}</h2>

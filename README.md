@@ -2,6 +2,8 @@
 
 Table ordering, payments and kitchen management for cafes.
 
+**Live:** https://brewqr-production.up.railway.app
+
 Customers scan the QR code on their table, order from their phone and pay by **UPI**, **wallet**, **cash/card at the counter**, or **Udhaar** (credit the owner has approved). Cashiers approve counter payments in real time, the kitchen works from a live KOT board, and the owner gets sales analytics, menu, QR, staff and payment management with a complete audit trail.
 
 ## Features

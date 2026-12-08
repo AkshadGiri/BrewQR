@@ -6,7 +6,7 @@ const tones = {
   dark: "bg-ink text-cream-50",
   clay: "bg-clay-50 text-clay-700",
   sage: "bg-sage-50 text-sage-700",
-  saffron: "bg-saffron-50 text-[#8a5a07]",
+  saffron: "bg-saffron-50 text-saffron-700",
   berry: "bg-berry-50 text-berry",
   sky: "bg-sky-50 text-sky",
 } as const;
@@ -19,7 +19,7 @@ export function Badge({ tone = "neutral", className, ...p }: React.HTMLAttribute
 
 export function DemoBadge({ className }: { className?: string }) {
   return (
-    <span className={cn("inline-flex items-center rounded border border-dashed border-saffron px-1.5 py-px font-mono text-[10px] font-bold tracking-wider text-[#8a5a07]", className)} title="Simulated transaction — no real money moved">
+    <span className={cn("inline-flex items-center rounded border border-dashed border-saffron px-1.5 py-px font-mono text-[10px] font-bold tracking-wider text-saffron-700", className)} title="Simulated transaction — no real money moved">
       TEST
     </span>
   );

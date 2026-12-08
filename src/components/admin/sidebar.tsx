@@ -5,6 +5,7 @@ import * as React from "react";
 import { LayoutDashboard, Receipt, CreditCard, QrCode, Users, UtensilsCrossed, ScrollText, Settings, ChefHat, HandCoins, Menu as MenuIcon, X, UserCog, ClipboardList } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "@/components/staff/logout";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const NAV = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
@@ -51,7 +52,10 @@ export function AdminSidebar({ cafe, user }: { cafe: string; user: string }) {
   const foot = (
     <div className="mt-4 flex items-center justify-between rounded-2xl bg-cream-200 px-3 py-2">
       <span className="truncate text-sm font-semibold">{user}</span>
-      <LogoutButton label={false} className="px-2" />
+      <div className="flex items-center gap-1">
+        <ThemeToggle className="h-8 w-8" />
+        <LogoutButton label={false} className="px-2" />
+      </div>
     </div>
   );
   return (
@@ -67,7 +71,7 @@ export function AdminSidebar({ cafe, user }: { cafe: string; user: string }) {
       </div>
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden">
-          <button className="absolute inset-0 bg-ink/40" onClick={() => setOpen(false)} aria-label="Close navigation" />
+          <button className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} aria-label="Close navigation" />
           <aside className="absolute inset-y-0 left-0 flex w-72 animate-fade-in flex-col bg-cream-50 p-4">
             <button className="absolute right-3 top-3 rounded-lg p-1.5 hover:bg-cream-200" onClick={() => setOpen(false)} aria-label="Close"><X className="h-5 w-5" /></button>
             {head}

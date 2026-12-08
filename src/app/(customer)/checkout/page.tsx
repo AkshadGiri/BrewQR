@@ -147,13 +147,13 @@ export default function CheckoutPage() {
       <SubHeader title={<>Checkout{ctx.table && <span className="font-medium text-ink-400"> · Table {ctx.table.label.replace("T", "")}</span>}</>} />
       <div className="mx-auto max-w-xl space-y-4 px-4 pt-4">
         {!ctx.table && (
-          <div className="flex items-center gap-2 rounded-2xl bg-saffron-50 px-4 py-3 text-sm text-[#7a4f06]">
+          <div className="flex items-center gap-2 rounded-2xl bg-saffron-50 px-4 py-3 text-sm text-saffron-700">
             <AlertCircle className="h-4 w-4 shrink-0" /> Table not detected. Scan the QR code on your table before placing the order.
           </div>
         )}
 
         {/* Items */}
-        <section className="rounded-3xl border border-cream-200 bg-white p-4 shadow-card">
+        <section className="rounded-3xl border border-cream-200 bg-surface p-4 shadow-card">
           <h2 className="mb-2 text-xs font-bold uppercase tracking-[0.15em] text-ink-400">Your order</h2>
           <ul className="divide-y divide-cream-200">
             {cart.items.map((i, idx) => {
@@ -182,7 +182,7 @@ export default function CheckoutPage() {
         </section>
 
         {/* Bill */}
-        <section className="rounded-3xl border border-cream-200 bg-white p-4 shadow-card">
+        <section className="rounded-3xl border border-cream-200 bg-surface p-4 shadow-card">
           {quoteErr ? (
             <p className="text-sm text-berry">{quoteErr}</p>
           ) : !quote ? (
@@ -202,7 +202,7 @@ export default function CheckoutPage() {
         </section>
 
         {/* Payment */}
-        <section className="rounded-3xl border border-cream-200 bg-white p-4 shadow-card">
+        <section className="rounded-3xl border border-cream-200 bg-surface p-4 shadow-card">
           <h2 className="mb-3 text-xs font-bold uppercase tracking-[0.15em] text-ink-400">Choose payment method</h2>
           {!isCustomer ? (
             <Link href="/login?next=/checkout" className="flex items-center justify-between rounded-2xl bg-cream-100 px-4 py-4 text-sm font-semibold">
@@ -220,7 +220,7 @@ export default function CheckoutPage() {
                   onClick={() => setMethod(m.id)}
                   className={cn(
                     "flex w-full items-center gap-3 rounded-2xl border px-4 py-3.5 text-left transition disabled:cursor-not-allowed",
-                    method === m.id ? "border-ink bg-cream-100 ring-1 ring-ink" : "border-cream-300 bg-white hover:border-ink-300",
+                    method === m.id ? "border-ink bg-cream-100 ring-1 ring-ink" : "border-cream-300 bg-surface hover:border-ink-300",
                     m.disabled && "opacity-55",
                   )}
                 >

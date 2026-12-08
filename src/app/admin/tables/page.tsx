@@ -35,7 +35,7 @@ export default function TablesPage() {
           </>
         }
       />
-      {isLocalhost && <p className="no-print mb-4 rounded-2xl bg-saffron-50 px-4 py-3 text-sm text-[#7a4f06]">These QR codes use <b>localhost</b>, which a phone cannot open. Open this page via your PC&apos;s network address (e.g. http://192.168.1.10:3000/admin/tables) or set <code>PUBLIC_BASE_URL</code> in .env, then print.</p>}
+      {isLocalhost && <p className="no-print mb-4 rounded-2xl bg-saffron-50 px-4 py-3 text-sm text-saffron-700">These QR codes use <b>localhost</b>, which a phone cannot open. Open this page via your PC&apos;s network address (e.g. http://192.168.1.10:3000/admin/tables) or set <code>PUBLIC_BASE_URL</code> in .env, then print.</p>}
       {!d ? <div className="flex justify-center py-16"><Spinner /></div> : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 print:grid-cols-3">
           {d.tables.map((t) => (

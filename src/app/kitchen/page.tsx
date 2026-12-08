@@ -93,13 +93,13 @@ export default function KitchenPage() {
   const counts = Object.fromEntries(COLS.map((c) => [c.status, kots?.filter((k) => k.status === c.status).length ?? 0]));
 
   return (
-    <div className="min-h-dvh bg-[#1C1714] text-cream-100">
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#1C1714]/95 backdrop-blur">
+    <div className="min-h-dvh bg-espresso text-chalk-100">
+      <header className="sticky top-0 z-20 border-b border-white/10 bg-espresso/95 backdrop-blur">
         <div className="flex flex-wrap items-center gap-3 px-5 py-3">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-clay text-white"><ChefHat className="h-5 w-5" /></span>
           <div className="mr-auto">
-            <h1 className="font-display text-xl font-semibold text-cream-50">Kitchen · Live KOTs</h1>
-            <p className="text-xs text-cream-300/70">Only paid, cashier-approved or Udhaar-authorised orders appear here · {fmtTime(new Date(now))}</p>
+            <h1 className="font-display text-xl font-semibold text-chalk-50">Kitchen · Live KOTs</h1>
+            <p className="text-xs text-chalk-300/70">Only paid, cashier-approved or Udhaar-authorised orders appear here · {fmtTime(new Date(now))}</p>
           </div>
           <LiveDot on={live} />
           <button onClick={() => setMenuOpen(true)} className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-3 py-2 text-sm font-semibold hover:bg-white/5"><ListChecks className="h-4 w-4" /> Item availability</button>
@@ -125,11 +125,11 @@ export default function KitchenPage() {
           {COLS.map((col) => (
             <section key={col.status} className="flex min-h-[60vh] flex-col rounded-3xl bg-white/[0.04] ring-1 ring-white/10">
               <h2 className="flex items-center justify-between px-4 py-3">
-                <span className="flex items-center gap-2 text-sm font-bold uppercase tracking-[0.15em] text-cream-200"><span className={cn("h-2.5 w-2.5 rounded-full", col.accent)} /> {col.title}</span>
+                <span className="flex items-center gap-2 text-sm font-bold uppercase tracking-[0.15em] text-chalk-200"><span className={cn("h-2.5 w-2.5 rounded-full", col.accent)} /> {col.title}</span>
                 <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-sm font-bold tabular-nums">{counts[col.status]}</span>
               </h2>
               <div className="flex-1 space-y-3 px-3 pb-3">
-                {kots.filter((k) => k.status === col.status).length === 0 && <p className="py-10 text-center text-sm text-cream-300/50">Nothing here</p>}
+                {kots.filter((k) => k.status === col.status).length === 0 && <p className="py-10 text-center text-sm text-chalk-300/50">Nothing here</p>}
                 {kots
                   .filter((k) => k.status === col.status)
                   .map((k) => {
@@ -145,7 +145,7 @@ export default function KitchenPage() {
                             <p className="font-display text-3xl font-semibold leading-none">{k.order.table.label}</p>
                           </div>
                           <div className="text-right">
-                            <p className={cn("flex items-center justify-end gap-1 text-sm font-bold tabular-nums", late ? "text-berry" : warn ? "text-[#a86b05]" : "text-ink-500")}><Clock className="h-4 w-4" /> {mins}m</p>
+                            <p className={cn("flex items-center justify-end gap-1 text-sm font-bold tabular-nums", late ? "text-berry" : warn ? "text-saffron-700" : "text-ink-500")}><Clock className="h-4 w-4" /> {mins}m</p>
                             <p className="text-[11px] text-ink-400">{fmtTime(k.createdAt)} · {k.order.paymentMethod === "UDHAAR" ? "Udhaar" : "Paid"}</p>
                           </div>
                         </div>
@@ -153,20 +153,20 @@ export default function KitchenPage() {
                           {k.order.items.map((i) => (
                             <li key={i.id}>
                               <button onClick={() => col.status !== "NEW" && cycleItem(k, i)} disabled={col.status === "NEW"} className="flex w-full items-start gap-3 px-4 py-2.5 text-left enabled:hover:bg-cream-100" title={col.status === "NEW" ? "Accept the KOT first" : "Tap to change item status"}>
-                                <span className={cn("mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 text-[10px] font-bold", i.prepStatus === "READY" ? "border-sage bg-sage text-white" : i.prepStatus === "PREPARING" ? "border-saffron bg-saffron-50 text-[#7a4f06]" : "border-cream-300")}>
+                                <span className={cn("mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 text-[10px] font-bold", i.prepStatus === "READY" ? "border-sage bg-sage text-white" : i.prepStatus === "PREPARING" ? "border-saffron bg-saffron-50 text-saffron-700" : "border-cream-300")}>
                                   {i.prepStatus === "READY" ? <Check className="h-3.5 w-3.5" /> : i.prepStatus === "PREPARING" ? <Flame className="h-3.5 w-3.5" /> : null}
                                 </span>
                                 <span className="min-w-0 flex-1">
                                   <span className={cn("block text-[15px] font-bold", i.prepStatus === "READY" && "text-ink-400 line-through decoration-2")}><span className="tabular-nums">{i.quantity}×</span> {i.nameSnapshot}</span>
                                   {i.addOnsSnapshot.length > 0 && <span className="block text-xs font-semibold text-clay-700">+ {i.addOnsSnapshot.map((a) => a.name).join(", ")}</span>}
-                                  {i.instructions && <span className="mt-0.5 block rounded bg-saffron-50 px-1.5 py-0.5 text-xs font-semibold text-[#7a4f06]">“{i.instructions}”</span>}
+                                  {i.instructions && <span className="mt-0.5 block rounded bg-saffron-50 px-1.5 py-0.5 text-xs font-semibold text-saffron-700">“{i.instructions}”</span>}
                                 </span>
                                 {col.status !== "NEW" && <span className="text-[10px] font-bold uppercase text-ink-300">{i.prepStatus.toLowerCase()}</span>}
                               </button>
                             </li>
                           ))}
                         </ul>
-                        {k.order.notes && <p className="flex items-start gap-2 border-t border-cream-200 bg-saffron-50 px-4 py-2 text-sm font-semibold text-[#7a4f06]"><MessageSquareWarning className="mt-0.5 h-4 w-4 shrink-0" /> {k.order.notes}</p>}
+                        {k.order.notes && <p className="flex items-start gap-2 border-t border-cream-200 bg-saffron-50 px-4 py-2 text-sm font-semibold text-saffron-700"><MessageSquareWarning className="mt-0.5 h-4 w-4 shrink-0" /> {k.order.notes}</p>}
                         {col.status === "READY" && <p className="border-t border-cream-200 bg-sage-50 px-4 py-2 text-xs font-semibold text-sage-700">Customer notified · ready {k.readyAt ? fmtTime(k.readyAt) : ""}</p>}
                         <div className="flex gap-2 p-3">
                           <button onClick={() => reprint(k)} className="rounded-xl border border-cream-300 px-3 text-ink-500 hover:bg-cream-100" aria-label="Reprint KOT" title={`Reprint (printed ${k.printCount}×)`}><Printer className="h-4 w-4" /></button>
@@ -190,7 +190,7 @@ export default function KitchenPage() {
           ))}
         </main>
       )}
-      <p className="px-5 pb-6 text-center text-xs text-cream-300/50">Tap an item to move it Pending → Preparing → Ready. Turn on sound once per session (browsers need a click to allow audio).</p>
+      <p className="px-5 pb-6 text-center text-xs text-chalk-300/50">Tap an item to move it Pending → Preparing → Ready. Turn on sound once per session (browsers need a click to allow audio).</p>
       <AvailabilityDialog open={menuOpen} onClose={() => setMenuOpen(false)} />
     </div>
   );

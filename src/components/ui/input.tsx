@@ -5,7 +5,7 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
   <input
     ref={ref}
     className={cn(
-      "h-11 w-full rounded-xl border border-cream-300 bg-white px-3.5 text-sm text-ink placeholder:text-ink-300 transition focus:border-clay focus:outline-none focus:ring-2 focus:ring-clay/20 disabled:opacity-60",
+      "h-11 w-full rounded-xl border border-cream-300 bg-surface px-3.5 text-sm text-ink placeholder:text-ink-300 transition focus:border-clay focus:outline-none focus:ring-2 focus:ring-clay/20 disabled:opacity-60",
       className,
     )}
     {...p}
@@ -16,14 +16,14 @@ Input.displayName = "Input";
 export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttributes<HTMLTextAreaElement>>(({ className, ...p }, ref) => (
   <textarea
     ref={ref}
-    className={cn("min-h-[80px] w-full rounded-xl border border-cream-300 bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-300 focus:border-clay focus:outline-none focus:ring-2 focus:ring-clay/20", className)}
+    className={cn("min-h-[80px] w-full rounded-xl border border-cream-300 bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-300 focus:border-clay focus:outline-none focus:ring-2 focus:ring-clay/20", className)}
     {...p}
   />
 ));
 Textarea.displayName = "Textarea";
 
 export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<HTMLSelectElement>>(({ className, ...p }, ref) => (
-  <select ref={ref} className={cn("h-11 w-full rounded-xl border border-cream-300 bg-white px-3 text-sm text-ink focus:border-clay focus:outline-none focus:ring-2 focus:ring-clay/20", className)} {...p} />
+  <select ref={ref} className={cn("h-11 w-full rounded-xl border border-cream-300 bg-surface px-3 text-sm text-ink focus:border-clay focus:outline-none focus:ring-2 focus:ring-clay/20", className)} {...p} />
 ));
 Select.displayName = "Select";
 
@@ -52,7 +52,7 @@ export function Switch({ checked, onChange, label, disabled }: { checked: boolea
       onClick={() => onChange(!checked)}
       className={cn("relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition disabled:opacity-50", checked ? "bg-sage" : "bg-cream-300")}
     >
-      <span className={cn("inline-block h-5 w-5 rounded-full bg-white shadow transition", checked ? "translate-x-5" : "translate-x-0.5")} />
+      <span className={cn("inline-block h-5 w-5 rounded-full bg-surface shadow transition", checked ? "translate-x-5" : "translate-x-0.5")} />
     </button>
   );
 }

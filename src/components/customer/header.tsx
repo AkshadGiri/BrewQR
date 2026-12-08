@@ -6,6 +6,7 @@ import { api } from "@/lib/client/api";
 import { useRealtime } from "@/lib/client/socket";
 import { cn, timeAgo } from "@/lib/utils";
 import { Dialog } from "@/components/ui/dialog";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 type N = { id: string; title: string; body: string; createdAt: string; readAt: string | null; orderId: string | null };
 
@@ -57,6 +58,7 @@ export function SubHeader({ title, back = "/menu", right }: { title: React.React
           <ChevronLeft className="h-5 w-5" />
         </Link>
         <h1 className="flex-1 truncate text-[15px] font-bold">{title}</h1>
+        <ThemeToggle />
         {right}
       </div>
     </header>
@@ -65,7 +67,7 @@ export function SubHeader({ title, back = "/menu", right }: { title: React.React
 
 export function AccountButton({ name }: { name?: string | null }) {
   return name ? (
-    <Link href="/profile" className="flex items-center gap-2 rounded-full border border-cream-300 bg-white py-1 pl-1 pr-3 text-sm font-semibold hover:bg-cream-100">
+    <Link href="/profile" className="flex items-center gap-2 rounded-full border border-cream-300 bg-surface py-1 pl-1 pr-3 text-sm font-semibold hover:bg-cream-100">
       <span className="flex h-7 w-7 items-center justify-center rounded-full bg-clay text-xs font-bold text-white">{name[0]}</span>
       <span className="max-w-[90px] truncate">{name.split(" ")[0]}</span>
     </Link>

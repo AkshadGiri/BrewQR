@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { useSearchParams } from "next/navigation";
 import { Search, Minus, Plus, MapPin, QrCode, ShoppingBag, Clock, X, Sparkles } from "lucide-react";
 import { toast } from "sonner";
@@ -64,15 +65,16 @@ function Menu() {
   return (
     <div className="mx-auto max-w-xl pb-32">
       {/* Header */}
-      <header className="relative overflow-hidden bg-espresso px-5 pb-6 pt-5 text-cream-50">
+      <header className="relative overflow-hidden bg-espresso px-5 pb-6 pt-5 text-chalk-50">
         <div className="grain pointer-events-none absolute inset-0 opacity-40" />
         <div className="relative flex items-start justify-between gap-3">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-clay-100/80">Welcome to</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-chalk-300">Welcome to</p>
             <h1 className="font-display text-[30px] font-semibold leading-tight">{data.cafe.name}</h1>
-            {data.cafe.tagline && <p className="mt-0.5 text-sm text-cream-300">{data.cafe.tagline}</p>}
+            {data.cafe.tagline && <p className="mt-0.5 text-sm text-chalk-300">{data.cafe.tagline}</p>}
           </div>
-          <div className="flex items-center gap-1 [&_a]:border-white/20 [&_a]:bg-white/10 [&_a]:text-cream-50 [&_button]:text-cream-100">
+          <div className="flex items-center gap-1 [&_a]:border-white/20 [&_a]:bg-white/10 [&_a]:text-chalk-50 [&_button]:text-chalk-100">
+            <ThemeToggle className="border-white/20 bg-white/10 hover:bg-white/20" />
             {data.user && <NotificationsBell />}
             <AccountButton name={data.user?.name} />
           </div>
@@ -82,10 +84,10 @@ function Menu() {
             <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-sm ring-1 ring-white/15">
               <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sage-100 opacity-70" /><span className="relative inline-flex h-2 w-2 rounded-full bg-[#9BD29E]" /></span>
               <MapPin className="h-3.5 w-3.5" /> Table <b>{data.table.label.replace("T", "")}</b>
-              <span className="text-cream-300">· detected from QR</span>
+              <span className="text-chalk-300">· detected from QR</span>
             </div>
           ) : (
-            <div className="flex items-center gap-2 rounded-2xl bg-saffron/20 px-3 py-2 text-sm text-cream-50 ring-1 ring-saffron/40">
+            <div className="flex items-center gap-2 rounded-2xl bg-saffron/20 px-3 py-2 text-sm text-chalk-50 ring-1 ring-saffron/40">
               <QrCode className="h-4 w-4 shrink-0" /> Scan the QR code on your table to order.
             </div>
           )}
@@ -96,7 +98,7 @@ function Menu() {
       <div className="sticky top-0 z-20 -mt-px bg-cream/95 px-4 pb-2 pt-3 backdrop-blur">
         <label className="relative block">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-300" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search dishes, drinks…" className="h-11 w-full rounded-2xl border border-cream-300 bg-white pl-10 pr-10 text-sm shadow-sm focus:border-clay focus:outline-none focus:ring-2 focus:ring-clay/20" aria-label="Search dishes" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search dishes, drinks…" className="h-11 w-full rounded-2xl border border-cream-300 bg-surface pl-10 pr-10 text-sm shadow-sm focus:border-clay focus:outline-none focus:ring-2 focus:ring-clay/20" aria-label="Search dishes" />
           {q && (
             <button onClick={() => setQ("")} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-ink-300 hover:bg-cream-200" aria-label="Clear search">
               <X className="h-4 w-4" />
@@ -105,7 +107,7 @@ function Menu() {
         </label>
         <nav className="scrollbar-none -mx-4 mt-3 flex gap-2 overflow-x-auto px-4" aria-label="Categories">
           {[{ slug: "all", name: "All" }, ...data.categories].map((c) => (
-            <button key={c.slug} onClick={() => setActive(c.slug)} className={cn("shrink-0 rounded-full border px-4 py-2 text-[13px] font-semibold transition", active === c.slug ? "border-ink bg-ink text-cream-50" : "border-cream-300 bg-white text-ink-500 hover:border-ink-300")}>
+            <button key={c.slug} onClick={() => setActive(c.slug)} className={cn("shrink-0 rounded-full border px-4 py-2 text-[13px] font-semibold transition", active === c.slug ? "border-ink bg-ink text-cream-50" : "border-cream-300 bg-surface text-ink-500 hover:border-ink-300")}>
               {c.name}
             </button>
           ))}
@@ -123,7 +125,7 @@ function Menu() {
                 <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 p-3 text-white">
                   <p className="text-sm font-bold leading-tight">{i.name}</p>
-                  <p className="mt-0.5 text-xs font-semibold text-cream-200">{formatINR(i.pricePaise)}</p>
+                  <p className="mt-0.5 text-xs font-semibold text-chalk-200">{formatINR(i.pricePaise)}</p>
                 </div>
               </button>
             ))}
@@ -137,7 +139,7 @@ function Menu() {
         {cats.map((c) => (
           <section key={c.id} className="pt-5">
             <h2 className="mb-2 font-display text-xl font-semibold">{c.name}</h2>
-            <ul className="divide-y divide-cream-200 overflow-hidden rounded-3xl border border-cream-200 bg-white shadow-card">
+            <ul className="divide-y divide-cream-200 overflow-hidden rounded-3xl border border-cream-200 bg-surface shadow-card">
               {c.items.map((i) => {
                 const qty = cart.qtyForItem(i.id);
                 const simple = cart.items.find((x) => x.key === cart.simpleKey(i.id));
@@ -166,7 +168,7 @@ function Menu() {
                             <button className="p-2" onClick={() => cart.setQty(simple.key, simple.quantity + 1)} aria-label="Increase"><Plus className="h-4 w-4" /></button>
                           </div>
                         ) : (
-                          <button onClick={() => quickAdd(i)} className="relative rounded-xl border-2 border-ink bg-white px-4 py-1.5 text-sm font-extrabold text-ink transition hover:bg-ink hover:text-cream-50">
+                          <button onClick={() => quickAdd(i)} className="relative rounded-xl border-2 border-ink bg-surface px-4 py-1.5 text-sm font-extrabold text-ink transition hover:bg-ink hover:text-cream-50">
                             ADD
                             {qty > 0 && <span className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-clay px-1 text-[10px] text-white">{qty}</span>}
                             {i.addOns.length > 0 && <span className="absolute -bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap text-[9px] font-semibold text-ink-300">customisable</span>}
@@ -230,7 +232,7 @@ function ItemSheet({ item, onClose }: { item: Item | null; onClose: () => void }
     <Dialog open={!!item} onClose={onClose}>
       <div className="relative h-56 w-full overflow-hidden sm:rounded-t-3xl">
         <FoodImage src={item.imageUrl} alt={item.name} className="h-full w-full" />
-        <button onClick={onClose} className="absolute right-3 top-3 rounded-full bg-white/90 p-2 text-ink shadow" aria-label="Close"><X className="h-4 w-4" /></button>
+        <button onClick={onClose} className="absolute right-3 top-3 rounded-full bg-surface/90 p-2 text-ink shadow" aria-label="Close"><X className="h-4 w-4" /></button>
       </div>
       <div className="p-5">
         <div className="flex items-center gap-2">
@@ -250,7 +252,7 @@ function ItemSheet({ item, onClose }: { item: Item | null; onClose: () => void }
               {opts.map((a) => {
                 const on = (sel[g] ?? []).includes(a.id);
                 return (
-                  <label key={a.id} className={cn("flex cursor-pointer items-center justify-between rounded-2xl border px-4 py-3 text-sm transition", on ? "border-ink bg-cream-100" : "border-cream-300 bg-white")}>
+                  <label key={a.id} className={cn("flex cursor-pointer items-center justify-between rounded-2xl border px-4 py-3 text-sm transition", on ? "border-ink bg-cream-100" : "border-cream-300 bg-surface")}>
                     <span className="flex items-center gap-3">
                       <input type={SINGLE.has(g) ? "radio" : "checkbox"} name={g} checked={on} onChange={() => toggle(g, a.id)} className="h-4 w-4 accent-[#B5542D]" />
                       {a.name}
@@ -269,7 +271,7 @@ function ItemSheet({ item, onClose }: { item: Item | null; onClose: () => void }
         </div>
       </div>
       <div className="sticky bottom-0 flex items-center gap-3 border-t border-cream-200 bg-cream-50 p-4">
-        <div className="flex items-center rounded-2xl border border-cream-300 bg-white">
+        <div className="flex items-center rounded-2xl border border-cream-300 bg-surface">
           <button className="p-3" onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Decrease"><Minus className="h-4 w-4" /></button>
           <span className="w-6 text-center font-bold tabular-nums">{qty}</span>
           <button className="p-3" onClick={() => setQty((q) => Math.min(20, q + 1))} aria-label="Increase"><Plus className="h-4 w-4" /></button>

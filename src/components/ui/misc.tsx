@@ -49,7 +49,7 @@ export function VegMark({ veg }: { veg: boolean }) {
 
 export function Stat({ label, value, sub, icon, tone = "default" }: { label: string; value: React.ReactNode; sub?: React.ReactNode; icon?: React.ReactNode; tone?: "default" | "dark" }) {
   return (
-    <div className={cn("rounded-2xl border p-4", tone === "dark" ? "border-ink bg-ink text-cream-50" : "border-cream-200 bg-white shadow-card")}>
+    <div className={cn("rounded-2xl border p-4", tone === "dark" ? "border-ink bg-ink text-cream-50" : "border-cream-200 bg-surface shadow-card")}>
       <div className={cn("flex items-center justify-between text-xs font-semibold uppercase tracking-wide", tone === "dark" ? "text-cream-300" : "text-ink-400")}>
         {label}
         {icon}
