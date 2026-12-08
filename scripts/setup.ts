@@ -37,7 +37,7 @@ async function ask(envKey: string, question: string, opts: { secret?: boolean; o
     const problem = !value ? "This value is required" : opts.validate?.(value) ?? null;
     if (!problem) return value;
     if (!rl) throw new Error(`${envKey}: ${problem}`);
-    console.log(`  ${problem}`);
+    console.log(`  ✖ ${question}: ${problem}. Please try again.`);
     value = "";
   }
 }
@@ -45,7 +45,9 @@ async function ask(envKey: string, question: string, opts: { secret?: boolean; o
 async function askHidden(question: string) {
   const r = rl as unknown as { _writeToOutput: (s: string) => void; output: NodeJS.WriteStream };
   const original = r._writeToOutput;
-  stdout.write(`${question}: `);
+  // Print the label on its own line: browser-based consoles (e.g. Railway) may not
+  // display a partial line, which left people answering an invisible question.
+  stdout.write(`${question} (typing is hidden), then press Enter:\n`);
   r._writeToOutput = (s: string) => {
     if (s.includes("\n") || s.includes("\r")) stdout.write("\n");
   };
