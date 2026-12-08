@@ -1,20 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import { Toaster } from "sonner";
 import "./globals.css";
-import { prisma } from "@/lib/db";
 import { demoMode } from "@/lib/demo";
 import { isProduction } from "@/lib/env";
 import { activeProvider } from "@/lib/payments/gateway";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const cafe = await prisma.cafe.findFirst({ orderBy: { createdAt: "asc" }, select: { name: true, tagline: true } }).catch(() => null);
-  const name = cafe?.name ?? "BrewQR";
-  return {
-    title: { default: name, template: `%s · ${name}` },
-    description: cafe?.tagline ?? "Order and pay from your table.",
-    robots: { index: false, follow: false },
-  };
-}
+export const metadata: Metadata = {
+  title: { default: "BrewQR", template: "%s · BrewQR" },
+  description: "Order and pay from your table.",
+  robots: { index: false, follow: false },
+};
 
 export const viewport: Viewport = { themeColor: "#F6F1EA", width: "device-width", initialScale: 1, maximumScale: 1 };
 
