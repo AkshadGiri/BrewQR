@@ -53,7 +53,7 @@ export async function startCheckout(c: CheckoutPayload, opts: { returnTo: string
     order_id: c.providerOrderId,
     prefill: c.prefill,
     notes: { txnRef: c.txnRef },
-    theme: { color: "#B5542D" },
+    theme: { color: "#0F766E" },
     config: { display: { preferences: { show_default_blocks: true } } },
     handler: async (resp: RzpResponse) => {
       try {

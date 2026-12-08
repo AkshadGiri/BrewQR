@@ -2,8 +2,80 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Theme tokens as "R G B" so Tailwind opacity modifiers (bg-clay/20) keep working. */
 :root {
   color-scheme: light;
+  --c-surface: 255 255 255;
+  --c-cream: 238 242 246;
+  --c-cream-50: 248 250 252;
+  --c-cream-100: 238 242 246;
+  --c-cream-200: 226 232 240;
+  --c-cream-300: 203 213 225;
+  --c-ink: 15 23 42;
+  --c-ink-600: 30 41 59;
+  --c-ink-500: 51 65 85;
+  --c-ink-400: 100 116 139;
+  --c-ink-300: 148 163 184;
+  --c-espresso: 15 27 45;
+  --c-espresso-600: 27 42 65;
+  --c-chalk-50: 248 250 252;
+  --c-chalk-100: 241 245 249;
+  --c-chalk-200: 226 232 240;
+  --c-chalk-300: 167 180 198;
+  --c-clay: 15 118 110;
+  --c-clay-50: 230 245 243;
+  --c-clay-100: 195 232 226;
+  --c-clay-600: 11 95 89;
+  --c-clay-700: 10 76 71;
+  --c-sage: 21 128 61;
+  --c-sage-50: 232 246 237;
+  --c-sage-100: 203 235 214;
+  --c-sage-700: 22 101 52;
+  --c-saffron: 202 138 4;
+  --c-saffron-50: 254 247 224;
+  --c-saffron-700: 133 77 14;
+  --c-berry: 190 18 60;
+  --c-berry-50: 253 236 240;
+  --c-sky: 29 78 216;
+  --c-sky-50: 234 240 253;
+  --c-shadow: 15 23 42;
+}
+
+/* Dark tokens apply on screen only, so printed KOTs, receipts and QR cards stay light. */
+@media screen {
+  .dark {
+    color-scheme: dark;
+    --c-surface: 17 27 46;
+    --c-cream: 10 18 33;
+    --c-cream-50: 14 23 41;
+    --c-cream-100: 20 32 54;
+    --c-cream-200: 30 43 68;
+    --c-cream-300: 51 66 94;
+    --c-ink: 229 235 243;
+    --c-ink-600: 203 213 225;
+    --c-ink-500: 180 192 208;
+    --c-ink-400: 139 154 176;
+    --c-ink-300: 100 116 139;
+    --c-espresso: 18 33 58;
+    --c-espresso-600: 27 45 74;
+    --c-clay: 13 148 136;
+    --c-clay-50: 15 42 43;
+    --c-clay-100: 19 78 74;
+    --c-clay-600: 15 118 110;
+    --c-clay-700: 94 234 212;
+    --c-sage: 22 163 74;
+    --c-sage-50: 15 42 29;
+    --c-sage-100: 20 83 45;
+    --c-sage-700: 134 239 172;
+    --c-saffron: 234 179 8;
+    --c-saffron-50: 43 36 16;
+    --c-saffron-700: 253 230 138;
+    --c-berry: 225 29 72;
+    --c-berry-50: 46 18 25;
+    --c-sky: 96 165 250;
+    --c-sky-50: 15 30 58;
+    --c-shadow: 0 0 0;
+  }
 }
 
 html {
@@ -23,7 +95,7 @@ h1, h2, .font-display {
 .scrollbar-none { scrollbar-width: none; }
 
 .grain {
-  background-image: radial-gradient(rgba(59, 36, 24, 0.05) 1px, transparent 1px);
+  background-image: radial-gradient(rgb(var(--c-ink) / 0.05) 1px, transparent 1px);
   background-size: 14px 14px;
 }
 

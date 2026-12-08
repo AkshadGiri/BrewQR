@@ -56,7 +56,7 @@ export default function CustomerDetail() {
           <CardHeader><CardTitle>Udhaar (credit) control</CardTitle>{cr ? <Badge tone={cr.isEnabled ? "sage" : "berry"}>{cr.isEnabled ? "Authorised" : "Not authorised"}</Badge> : <Badge>No account</Badge>}</CardHeader>
           <CardBody className="space-y-4">
             <div className="grid grid-cols-3 gap-3">
-              <div><p className="text-xs text-ink-400">Outstanding</p><p className={cn("font-display text-2xl font-semibold tabular-nums", (cr?.outstandingPaise ?? 0) > 0 && "text-[#a86b05]")}>{formatINR(cr?.outstandingPaise ?? 0)}</p></div>
+              <div><p className="text-xs text-ink-400">Outstanding</p><p className={cn("font-display text-2xl font-semibold tabular-nums", (cr?.outstandingPaise ?? 0) > 0 && "text-saffron-700")}>{formatINR(cr?.outstandingPaise ?? 0)}</p></div>
               <div><p className="text-xs text-ink-400">Limit</p><p className="font-display text-2xl font-semibold tabular-nums">{formatINR(cr?.limitPaise ?? 0)}</p></div>
               <div><p className="text-xs text-ink-400">Available</p><p className="font-display text-2xl font-semibold tabular-nums">{formatINR(cr && cr.isEnabled ? Math.max(0, cr.limitPaise - cr.outstandingPaise) : 0)}</p></div>
             </div>
@@ -88,7 +88,7 @@ export default function CustomerDetail() {
                       <tr key={e.id}>
                         <td className="px-3 py-2 text-xs text-ink-400">{fmtDateTime(e.createdAt)}</td>
                         <td className="px-3 text-xs"><Badge tone={e.type === "CHARGE" ? "saffron" : e.type === "REPAYMENT" ? "sage" : "neutral"}>{e.type}</Badge> {e.order ? `#${e.order.orderNumber}` : e.repaymentMode} {e.reference && <span className="text-ink-400">({e.reference})</span>} <span className="text-ink-300">{e.recordedBy?.name}</span></td>
-                        <td className={cn("px-3 text-right tabular-nums", e.type === "CHARGE" ? "text-[#a86b05]" : "text-sage-700")}>{e.type === "CHARGE" ? "+" : "−"}{formatINR(e.amountPaise)}</td>
+                        <td className={cn("px-3 text-right tabular-nums", e.type === "CHARGE" ? "text-saffron-700" : "text-sage-700")}>{e.type === "CHARGE" ? "+" : "−"}{formatINR(e.amountPaise)}</td>
                         <td className="px-3 text-right tabular-nums">{formatINR(e.outstandingAfterPaise)}</td>
                       </tr>
                     ))}

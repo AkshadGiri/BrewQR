@@ -52,7 +52,7 @@ function Profile() {
       <div className="mx-auto max-w-xl px-4 pt-3">
         <div className="grid grid-cols-4 gap-1 rounded-2xl bg-cream-200 p-1">
           {tabs.map((t) => (
-            <button key={t.id} onClick={() => { setTab(t.id); router.replace(`/profile?tab=${t.id}`, { scroll: false }); }} className={cn("flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition", tab === t.id ? "bg-white text-ink shadow-sm" : "text-ink-400")}>
+            <button key={t.id} onClick={() => { setTab(t.id); router.replace(`/profile?tab=${t.id}`, { scroll: false }); }} className={cn("flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition", tab === t.id ? "bg-surface text-ink shadow-sm" : "text-ink-400")}>
               {t.icon} {t.label}
             </button>
           ))}
@@ -83,7 +83,7 @@ function Orders() {
     <ul className="space-y-2.5">
       {orders.map((o) => (
         <li key={o.id}>
-          <Link href={`/orders/${o.id}`} className="block rounded-2xl border border-cream-200 bg-white p-4 shadow-card transition hover:border-cream-300">
+          <Link href={`/orders/${o.id}`} className="block rounded-2xl border border-cream-200 bg-surface p-4 shadow-card transition hover:border-cream-300">
             <div className="flex items-center justify-between">
               <span className="font-bold">#{o.orderNumber} <span className="font-normal text-ink-400">· {o.table.label}</span></span>
               <span className="font-bold tabular-nums">{formatINR(o.totalPaise)}</span>
@@ -148,15 +148,15 @@ function WalletTab() {
   if (!data) return <div className="flex justify-center py-10"><Spinner /></div>;
   return (
     <div className="space-y-4">
-      <section className="relative overflow-hidden rounded-3xl bg-espresso p-5 text-cream-50 shadow-lift">
+      <section className="relative overflow-hidden rounded-3xl bg-espresso p-5 text-chalk-50 shadow-lift">
         <div className="grain absolute inset-0 opacity-40" />
         <div className="relative">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-clay-100/80">Wallet balance</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-chalk-300">Wallet balance</p>
           <p className="mt-1 font-display text-4xl font-semibold tabular-nums">{formatINR(data.balancePaise, { decimals: true })}</p>
-          <p className="mt-1 text-xs text-cream-300">Credited only after the payment gateway confirms your top-up.</p>
+          <p className="mt-1 text-xs text-chalk-300">Credited only after the payment gateway confirms your top-up.</p>
         </div>
       </section>
-      <section className="rounded-3xl border border-cream-200 bg-white p-4 shadow-card">
+      <section className="rounded-3xl border border-cream-200 bg-surface p-4 shadow-card">
         <p className="mb-2 flex items-center gap-2 text-sm font-bold">Add money {demo && <DemoBadge />}</p>
         <div className="mb-3 flex gap-2">
           {["100", "200", "500", "1000"].map((v) => (
@@ -169,7 +169,7 @@ function WalletTab() {
         </div>
         <p className="mt-2 text-xs text-ink-400">Between ₹10 and ₹10,000 via UPI.</p>
       </section>
-      <section className="rounded-3xl border border-cream-200 bg-white shadow-card">
+      <section className="rounded-3xl border border-cream-200 bg-surface shadow-card">
         <h3 className="border-b border-cream-200 px-4 py-3 text-xs font-bold uppercase tracking-[0.15em] text-ink-400">Transactions</h3>
         {data.entries.length === 0 ? <p className="p-6 text-center text-sm text-ink-400">No wallet activity yet.</p> : (
           <ul className="divide-y divide-cream-200">
@@ -209,7 +209,7 @@ function UdhaarTab() {
   const pct = d.limitPaise ? Math.min(100, Math.round((d.outstandingPaise / d.limitPaise) * 100)) : 0;
   return (
     <div className="space-y-4">
-      <section className="rounded-3xl border border-cream-200 bg-white p-5 shadow-card">
+      <section className="rounded-3xl border border-cream-200 bg-surface p-5 shadow-card">
         <div className="flex items-center justify-between">
           <p className="text-xs font-bold uppercase tracking-[0.15em] text-ink-400">Outstanding</p>
           {d.revoked ? <Badge tone="berry">Credit paused</Badge> : <Badge tone="sage">Active</Badge>}
@@ -246,7 +246,7 @@ function UdhaarTab() {
           </div>
         )}
       </section>
-      <section className="rounded-3xl border border-cream-200 bg-white shadow-card">
+      <section className="rounded-3xl border border-cream-200 bg-surface shadow-card">
         <h3 className="border-b border-cream-200 px-4 py-3 text-xs font-bold uppercase tracking-[0.15em] text-ink-400">Credit history</h3>
         <ul className="divide-y divide-cream-200">
           {d.entries.map((e) => (
@@ -271,12 +271,12 @@ function Account({ me }: { me: { name: string; phone: string | null; email: stri
   const router = useRouter();
   return (
     <div className="space-y-3">
-      <div className="rounded-3xl border border-cream-200 bg-white p-5 shadow-card">
+      <div className="rounded-3xl border border-cream-200 bg-surface p-5 shadow-card">
         <p className="font-display text-2xl font-semibold">{me.name}</p>
         <p className="mt-1 text-sm text-ink-500">{me.phone}</p>
         <p className="text-sm text-ink-500">{me.email}</p>
       </div>
-      <Link href="/menu" className="flex items-center justify-between rounded-2xl border border-cream-200 bg-white px-5 py-4 text-sm font-semibold shadow-card">Back to menu <ChevronRight className="h-4 w-4" /></Link>
+      <Link href="/menu" className="flex items-center justify-between rounded-2xl border border-cream-200 bg-surface px-5 py-4 text-sm font-semibold shadow-card">Back to menu <ChevronRight className="h-4 w-4" /></Link>
       <Button
         variant="outline"
         className="w-full"

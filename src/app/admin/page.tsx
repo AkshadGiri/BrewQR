@@ -29,7 +29,9 @@ const RANGES = [
   { id: "90d", label: "90 days" },
 ] as const;
 
-const C = { upi: "#2F5D8A", counter: "#B5542D", wallet: "#4F6F52", udhaar: "#C98A1B", line: "#221D19" };
+const C = { upi: "#3B82F6", counter: "#0D9488", wallet: "#16A34A", udhaar: "#CA8A04", line: "#64748B" };
+// Chart colours are mid-tones that read on both light and dark backgrounds.
+const TOOLTIP = { borderRadius: 12, border: "1px solid rgb(var(--c-cream-200))", background: "rgb(var(--c-surface))", color: "rgb(var(--c-ink))", fontSize: 12 };
 
 export default function Dashboard() {
   const [range, setRange] = React.useState<(typeof RANGES)[number]["id"]>("7d");
@@ -56,7 +58,7 @@ export default function Dashboard() {
           <>
             <div className="flex rounded-xl bg-cream-200 p-1">
               {RANGES.map((r) => (
-                <button key={r.id} onClick={() => setRange(r.id)} className={cn("rounded-lg px-3 py-1.5 text-xs font-bold transition", range === r.id ? "bg-white shadow-sm" : "text-ink-400")}>{r.label}</button>
+                <button key={r.id} onClick={() => setRange(r.id)} className={cn("rounded-lg px-3 py-1.5 text-xs font-bold transition", range === r.id ? "bg-surface shadow-sm" : "text-ink-400")}>{r.label}</button>
               ))}
             </div>
             <a href={`/api/admin/payments/export?from=${fromParam}`}><Button variant="outline" size="sm"><Download className="h-4 w-4" /> Export CSV</Button></a>
@@ -82,7 +84,7 @@ export default function Dashboard() {
             <CardBody className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4 xl:grid-cols-8">
               <Mini label="UPI" v={d.collections.upi} dot={C.upi} />
               <Mini label="Cash" v={d.collections.cash} dot={C.counter} />
-              <Mini label="Card" v={d.collections.card} dot="#7C361C" />
+              <Mini label="Card" v={d.collections.card} dot="#8B5CF6" />
               <Mini label="Wallet used" v={d.collections.walletRedeemed} dot={C.wallet} />
               <Mini label="Wallet top-ups" v={d.collections.walletTopups} sub={`${d.collections.walletTopupCount} top-ups · liability`} />
               <Mini label="Udhaar outstanding" v={d.collections.udhaarOutstanding} sub={`${d.collections.udhaarAccounts} customers`} warn />
@@ -105,13 +107,13 @@ export default function Dashboard() {
               <CardBody className="h-[320px] pl-1">
                 <ResponsiveContainer width="100%" height="100%">
                   <ComposedChart data={d.series.map((s) => ({ ...s, upi: s.upi / 100, counter: s.counter / 100, wallet: s.wallet / 100, udhaar: s.udhaar / 100 }))} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-                    <CartesianGrid vertical={false} stroke="#EDE4D8" />
-                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#7D7168" }} tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={16} />
-                    <YAxis yAxisId="r" tick={{ fontSize: 11, fill: "#7D7168" }} tickLine={false} axisLine={false} tickFormatter={(v: number) => `₹${v >= 1000 ? `${Number((v / 1000).toFixed(1))}k` : v}`} width={48} />
-                    <YAxis yAxisId="o" orientation="right" tick={{ fontSize: 11, fill: "#7D7168" }} tickLine={false} axisLine={false} width={28} allowDecimals={false} />
+                    <CartesianGrid vertical={false} stroke="#94A3B8" strokeOpacity={0.25} />
+                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#8B9AB0" }} tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={16} />
+                    <YAxis yAxisId="r" tick={{ fontSize: 11, fill: "#8B9AB0" }} tickLine={false} axisLine={false} tickFormatter={(v: number) => `₹${v >= 1000 ? `${Number((v / 1000).toFixed(1))}k` : v}`} width={48} />
+                    <YAxis yAxisId="o" orientation="right" tick={{ fontSize: 11, fill: "#8B9AB0" }} tickLine={false} axisLine={false} width={28} allowDecimals={false} />
                     <Tooltip
                       cursor={{ fill: "rgba(34,29,25,0.04)" }}
-                      contentStyle={{ borderRadius: 12, border: "1px solid #EDE4D8", fontSize: 12 }}
+                      contentStyle={TOOLTIP}
                       formatter={(v: number, n: string) => (n === "Orders" ? v : formatINR(Math.round(v * 100)))}
                     />
                     <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
@@ -148,8 +150,8 @@ export default function Dashboard() {
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={d.topItems.map((t) => ({ ...t, revenue: t.revenue / 100 }))} layout="vertical" margin={{ left: 10, right: 16 }}>
                     <XAxis type="number" hide />
-                    <YAxis type="category" dataKey="name" width={150} tick={{ fontSize: 12, fill: "#3A322C" }} tickLine={false} axisLine={false} />
-                    <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #EDE4D8", fontSize: 12 }} formatter={(v: number, n: string) => (n === "revenue" ? formatINR(Math.round(v * 100)) : v)} />
+                    <YAxis type="category" dataKey="name" width={150} tick={{ fontSize: 12, fill: "#64748B" }} tickLine={false} axisLine={false} />
+                    <Tooltip contentStyle={TOOLTIP} formatter={(v: number, n: string) => (n === "revenue" ? formatINR(Math.round(v * 100)) : v)} />
                     <Bar isAnimationActive={false} dataKey="revenue" fill={C.counter} radius={[0, 6, 6, 0]} barSize={18} />
                   </BarChart>
                 </ResponsiveContainer>
@@ -201,7 +203,7 @@ function Mini({ label, v, sub, dot, warn }: { label: string; v: number; sub?: st
   return (
     <div>
       <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-400">{dot && <span className="h-2 w-2 rounded-full" style={{ background: dot }} />}{label}</p>
-      <p className={cn("mt-1 text-lg font-bold tabular-nums", warn && v > 0 && "text-[#a86b05]")}>{formatINR(v)}</p>
+      <p className={cn("mt-1 text-lg font-bold tabular-nums", warn && v > 0 && "text-saffron-700")}>{formatINR(v)}</p>
       {sub && <p className="text-[11px] text-ink-300">{sub}</p>}
     </div>
   );

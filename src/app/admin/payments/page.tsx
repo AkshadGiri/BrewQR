@@ -124,7 +124,7 @@ function PaymentDrawer({ id, onClose, onChanged }: { id: string | null; onClose:
       {!d || !p ? <div className="flex justify-center p-10"><Spinner /></div> : (
         <div className="grid gap-5 p-5 md:grid-cols-2">
           <div className="space-y-4">
-            <section className="rounded-2xl bg-white p-4 ring-1 ring-cream-200">
+            <section className="rounded-2xl bg-surface p-4 ring-1 ring-cream-200">
               <p className="font-display text-3xl font-semibold tabular-nums">{formatINR(p.amountPaise, { decimals: true })}</p>
               <dl className="mt-3 grid grid-cols-[110px_1fr] gap-y-1.5 text-sm">
                 <dt className="text-ink-400">Purpose</dt><dd>{p.purpose === "ORDER" ? `Order #${p.order?.orderNumber}` : "Wallet top-up"}</dd>
@@ -176,13 +176,13 @@ function PaymentDrawer({ id, onClose, onChanged }: { id: string | null; onClose:
               )}
             </section>
             {p.order && (
-              <section className="rounded-2xl bg-white p-4 ring-1 ring-cream-200">
+              <section className="rounded-2xl bg-surface p-4 ring-1 ring-cream-200">
                 <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-ink-400">Items</h4>
                 {p.order.items.map((i, k) => <p key={k} className="flex justify-between text-sm"><span>{i.quantity}× {i.nameSnapshot}</span><span className="tabular-nums">{formatINR(i.lineTotalPaise)}</span></p>)}
               </section>
             )}
             {(p.walletEntries.length > 0 || d.creditEntries.length > 0 || p.refunds.length > 0) && (
-              <section className="rounded-2xl bg-white p-4 ring-1 ring-cream-200">
+              <section className="rounded-2xl bg-surface p-4 ring-1 ring-cream-200">
                 <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-ink-400">Ledger entries</h4>
                 <ul className="space-y-1.5 text-sm">
                   {p.walletEntries.map((e) => <li key={e.id} className="flex justify-between"><span><Badge tone={e.direction === "CREDIT" ? "sage" : "clay"}>{e.direction}</Badge> wallet · {e.reason.toLowerCase()} <span className="font-mono text-[10px] text-ink-300">{e.entryRef}</span></span><span className="tabular-nums">{formatINR(e.amountPaise)}</span></li>)}
@@ -193,7 +193,7 @@ function PaymentDrawer({ id, onClose, onChanged }: { id: string | null; onClose:
             )}
           </div>
           <div className="space-y-4">
-            <section className="rounded-2xl bg-white p-4 ring-1 ring-cream-200">
+            <section className="rounded-2xl bg-surface p-4 ring-1 ring-cream-200">
               <h4 className="mb-3 text-xs font-bold uppercase tracking-wider text-ink-400">Status history</h4>
               <ol className="relative space-y-3 border-l-2 border-cream-200 pl-4">
                 {p.history.map((h) => (
@@ -206,7 +206,7 @@ function PaymentDrawer({ id, onClose, onChanged }: { id: string | null; onClose:
               </ol>
             </section>
             {p.attempts.length > 0 && (
-              <section className="rounded-2xl bg-white p-4 ring-1 ring-cream-200">
+              <section className="rounded-2xl bg-surface p-4 ring-1 ring-cream-200">
                 <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-ink-400">Gateway attempts</h4>
                 <ul className="space-y-2 text-xs">
                   {p.attempts.map((a) => (
@@ -219,7 +219,7 @@ function PaymentDrawer({ id, onClose, onChanged }: { id: string | null; onClose:
                 </ul>
               </section>
             )}
-            <section className="rounded-2xl bg-white p-4 ring-1 ring-cream-200">
+            <section className="rounded-2xl bg-surface p-4 ring-1 ring-cream-200">
               <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-ink-400">Audit</h4>
               <ul className="space-y-1 text-xs">
                 {d.audit.map((a) => <li key={a.id} className="flex justify-between gap-2"><span className="font-mono">{a.action}</span><span className="text-ink-400">{a.actor?.name ?? a.actorRole} · {fmtDateTime(a.createdAt)}</span></li>)}

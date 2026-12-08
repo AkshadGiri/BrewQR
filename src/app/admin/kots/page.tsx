@@ -26,7 +26,7 @@ export default function KotsPage() {
     <div>
       <PageHeader title="Kitchen order tickets" sub="KOTs are generated only after payment or credit authorisation succeeds" actions={<Link href="/kitchen"><Button size="sm" variant="outline"><ExternalLink className="h-4 w-4" /> Open kitchen display</Button></Link>} />
       <div className="mb-4 flex flex-wrap gap-2">
-        {["ALL", "NEW", "PREPARING", "READY", "SERVED"].map((s) => <button key={s} onClick={() => setStatus(s)} className={cn("rounded-full border px-4 py-1.5 text-xs font-bold", status === s ? "border-ink bg-ink text-cream-50" : "border-cream-300 bg-white")}>{s}</button>)}
+        {["ALL", "NEW", "PREPARING", "READY", "SERVED"].map((s) => <button key={s} onClick={() => setStatus(s)} className={cn("rounded-full border px-4 py-1.5 text-xs font-bold", status === s ? "border-ink bg-ink text-cream-50" : "border-cream-300 bg-surface")}>{s}</button>)}
       </div>
       {!items ? <div className="flex justify-center py-16"><Spinner /></div> : items.length === 0 ? <Card><EmptyState title="No KOTs" /></Card> : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

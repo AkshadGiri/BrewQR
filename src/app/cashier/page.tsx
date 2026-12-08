@@ -14,6 +14,7 @@ import { Input, Textarea, Select, Field } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState, Spinner } from "@/components/ui/misc";
 import { LogoutButton, LiveDot } from "@/components/staff/logout";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { RepayDialog } from "@/components/staff/repay-dialog";
 
 type Pending = { id: string; txnRef: string; amountPaise: number; createdAt: string; order: { id: string; orderNumber: number; table: { label: string }; customer: { name: string; phone: string | null }; items: { nameSnapshot: string; quantity: number }[] } };
@@ -87,12 +88,13 @@ export default function CashierPage() {
             {sound ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />} Sound {sound ? "on" : "off"}
           </Button>
           {me?.role === "OWNER" && <Link href="/admin" className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold hover:bg-black/5"><LayoutDashboard className="h-4 w-4" /> Dashboard</Link>}
+          <ThemeToggle />
           <LogoutButton />
         </div>
       </header>
 
       <main className="mx-auto grid max-w-6xl gap-5 px-5 py-5 lg:grid-cols-[1fr_340px]">
-        <section className="overflow-hidden rounded-3xl border border-cream-200 bg-white shadow-card">
+        <section className="overflow-hidden rounded-3xl border border-cream-200 bg-surface shadow-card">
           <div className="hidden grid-cols-[90px_70px_1fr_110px_90px_210px] gap-3 border-b border-cream-200 bg-cream-100 px-5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-ink-400 md:grid">
             <span>Order #</span><span>Table</span><span>Customer · items</span><span className="text-right">Amount</span><span>Waiting</span><span className="text-right">Action</span>
           </div>
@@ -129,7 +131,7 @@ export default function CashierPage() {
         </section>
 
         <aside className="space-y-5">
-          <section className="rounded-3xl border border-cream-200 bg-white shadow-card">
+          <section className="rounded-3xl border border-cream-200 bg-surface shadow-card">
             <h2 className="flex items-center gap-2 border-b border-cream-200 px-5 py-3.5 text-sm font-bold"><History className="h-4 w-4" /> Recently handled</h2>
             <ul className="max-h-[420px] divide-y divide-cream-200 overflow-y-auto">
               {recent?.items.length === 0 && <li className="px-5 py-6 text-center text-sm text-ink-400">Nothing yet today.</li>}
@@ -147,7 +149,7 @@ export default function CashierPage() {
               ))}
             </ul>
           </section>
-          <section className="rounded-3xl border border-cream-200 bg-white shadow-card">
+          <section className="rounded-3xl border border-cream-200 bg-surface shadow-card">
             <h2 className="flex items-center gap-2 border-b border-cream-200 px-5 py-3.5 text-sm font-bold"><NotebookPen className="h-4 w-4" /> Udhaar repayments at counter</h2>
             <ul className="divide-y divide-cream-200">
               {recent?.udhaar.length === 0 && <li className="px-5 py-6 text-center text-sm text-ink-400">No outstanding balances.</li>}
@@ -235,7 +237,7 @@ function RejectDialog({ p, onClose, onDone }: { p: Pending | null; onClose: () =
         <p className="text-sm text-ink-500">The order will be cancelled and {p.order.customer.name} notified. No KOT will be created.</p>
         <div className="flex flex-wrap gap-2">
           {REJECT_REASONS.map((r) => (
-            <button key={r} onClick={() => setReason(r)} className={cn("rounded-full border px-3 py-1.5 text-xs font-semibold", reason === r ? "border-ink bg-ink text-cream-50" : "border-cream-300 bg-white")}>{r}</button>
+            <button key={r} onClick={() => setReason(r)} className={cn("rounded-full border px-3 py-1.5 text-xs font-semibold", reason === r ? "border-ink bg-ink text-cream-50" : "border-cream-300 bg-surface")}>{r}</button>
           ))}
         </div>
         <Field label="Reason (required)" htmlFor="reason"><Textarea id="reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} /></Field>

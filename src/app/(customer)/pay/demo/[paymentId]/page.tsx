@@ -77,7 +77,7 @@ function DemoGateway() {
           <span><b>DEMO PAYMENT GATEWAY.</b> No real money moves. Add Razorpay test keys to use real Razorpay Checkout.</span>
         </div>
 
-        <div className="mt-5 overflow-hidden rounded-3xl bg-white text-ink shadow-lift">
+        <div className="mt-5 overflow-hidden rounded-3xl bg-surface text-ink shadow-lift">
           <div className="bg-[#2b3245] px-6 py-5 text-white">
             <p className="text-xs uppercase tracking-[0.2em] text-white/60">DEMO merchant checkout</p>
             <p className="mt-1 font-display text-4xl font-semibold tabular-nums">{formatINR(p.amountPaise, { decimals: true })}</p>

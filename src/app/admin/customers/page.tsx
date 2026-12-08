@@ -38,7 +38,7 @@ export default function CustomersPage() {
                     {c.credit ? (
                       <>
                         <p className="flex items-center gap-1.5 text-xs text-ink-400 md:justify-start">Udhaar <Badge tone={c.credit.isEnabled ? "sage" : "berry"}>{c.credit.isEnabled ? "on" : "off"}</Badge></p>
-                        <p className={cn("font-semibold tabular-nums", c.credit.outstandingPaise > 0 && "text-[#a86b05]")}>{formatINR(c.credit.outstandingPaise)} <span className="text-xs font-normal text-ink-400">/ {formatINR(c.credit.limitPaise)}</span></p>
+                        <p className={cn("font-semibold tabular-nums", c.credit.outstandingPaise > 0 && "text-saffron-700")}>{formatINR(c.credit.outstandingPaise)} <span className="text-xs font-normal text-ink-400">/ {formatINR(c.credit.limitPaise)}</span></p>
                       </>
                     ) : <p className="text-xs text-ink-300">No credit account</p>}
                   </div>
