@@ -15,6 +15,8 @@ RUN npm ci
 # ── Build ───────────────────────────────────────────────────
 FROM deps AS build
 COPY . .
+# Git does not store empty folders; make sure public/ exists for the runtime COPY.
+RUN mkdir -p public
 # Modules are evaluated while Next collects page data; no connection is made.
 ENV DATABASE_URL="postgresql://build:build@localhost:5432/build"
 RUN npm run build \
