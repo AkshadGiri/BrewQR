@@ -48,7 +48,6 @@ function Login() {
         <Button type="submit" size="lg" className="w-full" loading={busy}>Sign in</Button>
       </form>
       <p className="mt-6 text-center text-sm text-ink-400">New here? <Link href={`/register${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-semibold text-clay underline underline-offset-2">Create a customer account</Link></p>
-      <p className="mt-2 text-center text-xs text-ink-300">Demo accounts are listed on the <Link href="/" className="underline">home page</Link>.</p>
     </AuthShell>
   );
 }

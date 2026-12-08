@@ -1,8 +1,9 @@
+import { isProduction } from "./env";
+
 /**
- * DEMO_MODE=true marks every transaction created by this instance as simulated
- * (Payment.isDemo / WalletLedger.isDemo) and shows a DEMO ribbon in the UI.
- * UPI payments through the mock gateway are ALWAYS demo, regardless of this flag.
+ * Development only: DEMO_MODE=true marks transactions created by this instance as
+ * simulated (Payment.isDemo / WalletLedger.isDemo). Always off in production.
  */
 export function demoMode() {
-  return process.env.DEMO_MODE === "true";
+  return !isProduction() && process.env.DEMO_MODE === "true";
 }

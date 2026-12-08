@@ -20,7 +20,7 @@ export function Badge({ tone = "neutral", className, ...p }: React.HTMLAttribute
 export function DemoBadge({ className }: { className?: string }) {
   return (
     <span className={cn("inline-flex items-center rounded border border-dashed border-saffron px-1.5 py-px font-mono text-[10px] font-bold tracking-wider text-[#8a5a07]", className)} title="Simulated transaction — no real money moved">
-      DEMO
+      TEST
     </span>
   );
 }

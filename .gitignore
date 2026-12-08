@@ -1,4 +1,4 @@
-# Secrets
+# Secrets: only the template is committed
 .env
 .env.*
 !.env.example
@@ -9,9 +9,7 @@ node_modules/
 out/
 build/
 dist/
-
-# Local tools
-zrok/
+coverage/
 
 # TypeScript
 *.tsbuildinfo
@@ -19,4 +17,13 @@ next-env.d.ts
 
 # Logs
 *.log
-brewqr/
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+
+# Local tools and stray copies (not part of the project)
+/zrok/
+/brewqr/

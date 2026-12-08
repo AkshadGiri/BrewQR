@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { route, body, clientIp } from "@/lib/api";
 import { checkLoginRate, createSession, homeForRole, SESSION_COOKIE, verifyPassword } from "@/lib/auth";
+import { cookieSecure } from "@/lib/env";
 import { audit } from "@/lib/audit";
 import { AppError } from "@/lib/errors";
 
@@ -19,6 +20,6 @@ export const POST = route(async (req) => {
   const { token, expiresAt } = await createSession(user.id, { ua: req.headers.get("user-agent"), ip });
   await audit(prisma, { actor: { id: user.id, role: user.role, name: user.name }, action: "LOGIN", entityType: "User", entityId: user.id, ip });
   const res = NextResponse.json({ ok: true, role: user.role, redirect: homeForRole(user.role), user: { id: user.id, name: user.name, role: user.role } });
-  res.cookies.set(SESSION_COOKIE, token, { httpOnly: true, sameSite: "lax", secure: process.env.COOKIE_SECURE === "true", path: "/", expires: expiresAt });
+  res.cookies.set(SESSION_COOKIE, token, { httpOnly: true, sameSite: "lax", secure: cookieSecure(), path: "/", expires: expiresAt });
   return res;
 });

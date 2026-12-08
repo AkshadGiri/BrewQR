@@ -40,9 +40,9 @@ npm test
 | 28 | Refund & reconciliation | `28.` | UPI/Counter/Udhaar refunds; ledger sums = balances; DB blocks ledger UPDATE/DELETE and negative balances; non-owner can't refund |
 | + | Gateway network failure | last test | Order stays unpaid and retryable, no KOT |
 
-## Manual demo script (DEMO gateway)
+## Manual test script (local payment simulator)
 
-Log in as **aarav@brewqr.demo**, open `/t/demo-table-5`, add items, go to checkout.
+With sample data loaded (`npm run db:seed`), log in as **aarav@brewqr.demo**, open `/t/demo-table-5`, add items, go to checkout.
 
 | Scenario | Steps | Expected |
 |---|---|---|
@@ -53,7 +53,7 @@ Log in as **aarav@brewqr.demo**, open `/t/demo-table-5`, add items, go to checko
 | Delayed webhook | … → *Pay with a delayed webhook* | PAID immediately; 6 s later the webhook is a no-op (Owner → Settings shows it received) |
 | Tampered signature | … → *Return a tampered signature* | "Server rejected the callback"; still PENDING; attempt logged as SIGNATURE_INVALID in Owner → Payments |
 | Amount mismatch | … → *Gateway reports a wrong amount* | Payment FAILED; Owner → Payments shows AMOUNT_MISMATCH attempt |
-| Wallet top-up | Profile → Wallet → ₹200 → Top up → Approve | Balance increases only after server verification; ledger row marked DEMO |
+| Wallet top-up | Profile → Wallet → ₹200 → Top up → Approve | Balance increases only after server verification; ledger row marked TEST |
 | Wallet / insufficient | Add items worth more than your wallet balance (shown on the Wallet option) | Option disabled with a Top up link; forcing it via the API returns 402 |
 | Cash/Card | Choose Cash/Card → place → cashier approves with Card + ref | Customer sees "Pay at the counter" until approved, then kitchen gets the KOT |
 | Reject | Cashier → Reject → reason | Customer notified with the reason, order cancelled |
