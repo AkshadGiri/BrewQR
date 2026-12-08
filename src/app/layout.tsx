@@ -1,19 +1,27 @@
 import type { Metadata, Viewport } from "next";
 import { Toaster } from "sonner";
 import "./globals.css";
+import { prisma } from "@/lib/db";
 import { demoMode } from "@/lib/demo";
+import { isProduction } from "@/lib/env";
 import { activeProvider } from "@/lib/payments/gateway";
 
-export const metadata: Metadata = {
-  title: { default: "BrewQR — QR ordering for cafes", template: "%s · BrewQR" },
-  description: "Scan, order and pay from your table. Kitchen display, cashier approvals and owner analytics in one system.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const cafe = await prisma.cafe.findFirst({ orderBy: { createdAt: "asc" }, select: { name: true, tagline: true } }).catch(() => null);
+  const name = cafe?.name ?? "BrewQR";
+  return {
+    title: { default: name, template: `%s · ${name}` },
+    description: cafe?.tagline ?? "Order and pay from your table.",
+    robots: { index: false, follow: false },
+  };
+}
 
 export const viewport: Viewport = { themeColor: "#F6F1EA", width: "device-width", initialScale: 1, maximumScale: 1 };
 
 export const dynamic = "force-dynamic";
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const simulated = !isProduction() && (demoMode() || activeProvider() === "MOCK");
   return (
     <html lang="en">
       <head>
@@ -26,9 +34,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
-        {(demoMode() || activeProvider() === "MOCK") && (
+        {simulated && (
           <div className="no-print border-b border-dashed border-saffron/60 bg-[#FFF7E6] px-3 py-1 text-center font-mono text-[10px] font-bold tracking-wider text-[#8a5a07]">
-            DEMO MODE · simulated transactions{activeProvider() === "MOCK" ? " · UPI via demo gateway" : ""}
+            DEVELOPMENT · payments are simulated
           </div>
         )}
         {children}

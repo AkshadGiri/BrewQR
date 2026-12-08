@@ -130,7 +130,7 @@ export default function CheckoutPage() {
       disabled: !walletOk,
       right: wallet !== null && <span className="text-xs font-bold tabular-nums text-ink-500">{formatINR(wallet)}</span>,
     },
-    { id: "UPI", icon: <Smartphone className="h-5 w-5" />, title: <span className="flex items-center gap-2">UPI {demoUpi && <DemoBadge />}</span>, sub: demoUpi ? "Simulated gateway (no Razorpay keys set)" : "GPay · PhonePe · Paytm · any UPI app via Razorpay" },
+    { id: "UPI", icon: <Smartphone className="h-5 w-5" />, title: <span className="flex items-center gap-2">UPI {demoUpi && <DemoBadge />}</span>, sub: demoUpi ? "Simulated payment (development only)" : "GPay · PhonePe · Paytm · any UPI app" },
     { id: "COUNTER", icon: <Banknote className="h-5 w-5" />, title: "Cash / Card at counter", sub: "Kitchen starts after cashier approval" },
     {
       id: "UDHAAR",

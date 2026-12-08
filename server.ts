@@ -1,6 +1,6 @@
 /**
- * BrewQR custom server: Next.js + Socket.IO on ONE port, plus a background
- * UPI reconciler. Run with `npm run dev` (development) or `npm start` (production).
+ * BrewQR server: Next.js + Socket.IO on one port, plus a background UPI
+ * reconciler. `npm run dev` for development, `npm start` for production.
  */
 import "dotenv/config";
 import { createServer } from "node:http";
@@ -8,10 +8,19 @@ import { networkInterfaces } from "node:os";
 import next from "next";
 import { Server } from "socket.io";
 import { parse as parseCookie } from "./src/lib/cookie-parse";
+import { validateProductionEnv } from "./src/lib/env";
 
 const dev = process.env.NODE_ENV !== "production";
 const port = Number(process.env.PORT ?? 3000);
-const hostname = process.env.HOST ?? "0.0.0.0"; // 0.0.0.0 so phones on the same Wi-Fi can connect
+const hostname = process.env.HOST ?? "0.0.0.0";
+
+try {
+  const { warnings } = validateProductionEnv();
+  for (const w of warnings) console.warn(`[config] ${w}`);
+} catch (e) {
+  console.error((e as Error).message);
+  process.exit(1);
+}
 
 const app = next({ dev, hostname: "localhost", port });
 const handle = app.getRequestHandler();
@@ -64,16 +73,37 @@ app.prepare().then(async () => {
       console.error("[reconcile] sweep failed", (e as Error).message);
     }
   };
-  setInterval(sweep, Number(process.env.RECONCILE_INTERVAL_MS ?? 60_000)).unref();
+  const sweeper = setInterval(sweep, Number(process.env.RECONCILE_INTERVAL_MS ?? 60_000));
+  sweeper.unref();
 
   httpServer.listen(port, hostname, () => {
-    const lan = Object.values(networkInterfaces())
-      .flat()
-      .filter((n) => n && n.family === "IPv4" && !n.internal)
-      .map((n) => n!.address);
-    console.log(`\n☕ BrewQR ready (${dev ? "development" : "production"})`);
-    console.log(`   Local:   http://localhost:${port}`);
-    for (const ip of lan) console.log(`   Network: http://${ip}:${port}   ← open this on your phone (same Wi-Fi)`);
-    console.log("");
+    console.log(`BrewQR listening on ${hostname}:${port} (${dev ? "development" : "production"})`);
+    if (dev) {
+      console.log(`   Local:   http://localhost:${port}`);
+      const lan = Object.values(networkInterfaces())
+        .flat()
+        .filter((n) => n && n.family === "IPv4" && !n.internal)
+        .map((n) => n!.address);
+      for (const ip of lan) console.log(`   Network: http://${ip}:${port}   (phones on the same Wi-Fi)`);
+    }
   });
+
+  // Graceful shutdown: stop accepting connections, let in-flight requests finish,
+  // then close the DB pool. Hosting platforms send SIGTERM before replacing a container.
+  let closing = false;
+  const shutdown = (signal: string) => {
+    if (closing) return;
+    closing = true;
+    console.log(`[server] ${signal} received, shutting down`);
+    clearInterval(sweeper);
+    const force = setTimeout(() => process.exit(1), 10_000);
+    force.unref();
+    io.close();
+    httpServer.close(async () => {
+      await prisma.$disconnect().catch(() => {});
+      process.exit(0);
+    });
+  };
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
+  process.on("SIGINT", () => shutdown("SIGINT"));
 });

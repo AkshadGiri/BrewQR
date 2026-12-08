@@ -77,6 +77,21 @@ const MENU: Record<string, { icon: string; items: { name: string; desc: string; 
 };
 
 async function main() {
+  // This script ERASES every table and creates sample accounts with known passwords.
+  // It is for local development only. Production uses `npm run setup` instead.
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("Refusing to load sample data with NODE_ENV=production. Use `npm run setup` to create the cafe and owner account.");
+  }
+  const dbHost = (() => {
+    try {
+      return new URL(process.env.DATABASE_URL ?? "").hostname;
+    } catch {
+      return "";
+    }
+  })();
+  if (!["localhost", "127.0.0.1", "::1", "postgres", "db"].includes(dbHost) && process.env.SEED_ALLOW_REMOTE !== "true") {
+    throw new Error(`Refusing to wipe a non-local database (${dbHost || "unknown host"}). Set SEED_ALLOW_REMOTE=true if you really mean it.`);
+  }
   console.log("⏳ Resetting data…");
   // TRUNCATE bypasses the row-level immutability triggers (they only block UPDATE/DELETE).
   await prisma.$executeRawUnsafe(`TRUNCATE TABLE
@@ -335,7 +350,7 @@ async function main() {
 
   const tokens = await prisma.qrToken.findMany({ include: { table: true }, orderBy: { table: { number: "asc" } } });
   console.log("\n✅ Seed complete.\n");
-  console.log("Demo logins (password in brackets):");
+  console.log("Sample logins for local development (password in brackets):");
   console.log("  Owner    owner@brewqr.demo   (Owner@123)");
   console.log("  Cashier  cashier@brewqr.demo (Cashier@123)");
   console.log("  Kitchen  kitchen@brewqr.demo (Kitchen@123)");

@@ -64,13 +64,13 @@ export default function SettingsPage() {
           </CardBody>
         </Card>
         <Card>
-          <CardHeader><CardTitle>Integrations</CardTitle><Badge tone={p.activeProvider === "RAZORPAY" ? "sage" : "saffron"}>UPI via {p.activeProvider === "RAZORPAY" ? `Razorpay ${p.razorpayMode ?? ""}` : "DEMO gateway"}</Badge></CardHeader>
+          <CardHeader><CardTitle>Integrations</CardTitle><Badge tone={p.activeProvider === "RAZORPAY" ? "sage" : "saffron"}>UPI via {p.activeProvider === "RAZORPAY" ? `Razorpay ${p.razorpayMode ?? ""}` : "simulator (development)"}</Badge></CardHeader>
           <CardBody>
             <ul className="divide-y divide-cream-200">
-              {ok(p.razorpayConfigured, "Razorpay API keys", p.razorpayConfigured ? `Mode: ${p.razorpayMode}. Auto-capture ${p.autoCapture ? "on" : "off"}.` : "Set RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET in .env (test keys start with rzp_test_). Until then UPI uses the clearly-labelled DEMO gateway.")}
-              {ok(p.webhookSecretSet, "Razorpay webhook secret", `Webhook URL: ${s.baseUrl}/api/webhooks/razorpay (needs a public HTTPS URL, e.g. via ngrok)`)}
+              {ok(p.razorpayConfigured, "Razorpay API keys", p.razorpayConfigured ? `Mode: ${p.razorpayMode}. Auto-capture ${p.autoCapture ? "on" : "off"}.` : "Not configured. UPI payments need Razorpay API keys on the server.")}
+              {ok(p.webhookSecretSet, "Razorpay webhook secret", `Webhook URL: ${s.baseUrl}/api/webhooks/razorpay`)}
               {ok(s.integrations.cloudinary, "Cloudinary image uploads", s.integrations.cloudinary ? "Menu images upload to your Cloudinary folder." : "Optional. Without it, paste image URLs in the menu editor.")}
-              {ok(s.integrations.fcm, "Firebase Cloud Messaging", "Optional push notifications. In-app notifications + Socket.IO work without it.")}
+              {ok(s.integrations.fcm, "Firebase Cloud Messaging", "Optional push notifications. Live in-app updates work without it.")}
             </ul>
             <div className="mt-4 rounded-2xl bg-cream-100 p-4 text-sm">
               <p className="font-semibold">Webhook deliveries</p>

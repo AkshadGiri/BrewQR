@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma, isUniqueViolation } from "@/lib/db";
 import { route, body, clientIp } from "@/lib/api";
 import { createSession, hashPassword, SESSION_COOKIE } from "@/lib/auth";
+import { cookieSecure } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 
 const schema = z.object({
@@ -26,6 +27,6 @@ export const POST = route(async (req) => {
   }
   const { token, expiresAt } = await createSession(user.id, { ua: req.headers.get("user-agent"), ip: clientIp(req) });
   const res = NextResponse.json({ ok: true, redirect: "/menu" });
-  res.cookies.set(SESSION_COOKIE, token, { httpOnly: true, sameSite: "lax", secure: process.env.COOKIE_SECURE === "true", path: "/", expires: expiresAt });
+  res.cookies.set(SESSION_COOKIE, token, { httpOnly: true, sameSite: "lax", secure: cookieSecure(), path: "/", expires: expiresAt });
   return res;
 });

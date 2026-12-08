@@ -86,8 +86,7 @@ function Menu() {
             </div>
           ) : (
             <div className="flex items-center gap-2 rounded-2xl bg-saffron/20 px-3 py-2 text-sm text-cream-50 ring-1 ring-saffron/40">
-              <QrCode className="h-4 w-4 shrink-0" /> Scan the QR code on your table to order.{" "}
-              <Link href="/#tables" className="font-semibold underline underline-offset-2">Demo tables</Link>
+              <QrCode className="h-4 w-4 shrink-0" /> Scan the QR code on your table to order.
             </div>
           )}
         </div>

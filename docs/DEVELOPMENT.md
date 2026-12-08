@@ -1,6 +1,8 @@
-# BrewQR — Windows setup (PowerShell)
+# Local development
 
-Tested flow for Windows 10/11. Run PowerShell as a normal user unless a step says **(Admin)**.
+How to run BrewQR on your own machine. Commands are for Windows PowerShell; on macOS/Linux use the shell equivalents. For hosting it for real customers, see [DEPLOYMENT.md](DEPLOYMENT.md).
+
+Tested on Windows 10/11. Run PowerShell as a normal user unless a step says **(Admin)**.
 
 ## 1. Install prerequisites
 
@@ -23,13 +25,11 @@ npm -v
 
 > No winget? Download Node from https://nodejs.org and PostgreSQL from https://www.postgresql.org/download/windows/ and run the installers.
 
-## 2. Extract / open the project
+## 2. Get the code
 
 ```powershell
-mkdir C:\Projects -Force
-Expand-Archive -Path "$HOME\Downloads\brewqr.zip" -DestinationPath C:\Projects -Force
-cd C:\Projects\brewqr
-code .           # optional: open in VS Code
+git clone https://github.com/AkshadGiri/BrewQR.git
+cd BrewQR
 ```
 
 ## 3. Install dependencies
@@ -51,7 +51,7 @@ Copy-Item .env.example .env
 notepad .env
 ```
 
-Change `postgres:postgres` in **both** `DATABASE_URL` and `TEST_DATABASE_URL` to `postgres:<your-password>`. Everything else works as-is (UPI uses the DEMO gateway until you add Razorpay keys).
+Change `postgres:postgres` in **both** `DATABASE_URL` and `TEST_DATABASE_URL` to `postgres:<your-password>`. Everything else works as-is: until you add Razorpay keys, UPI payments go through the built-in simulator (development only, never available in production).
 
 ## 5. Create the PostgreSQL databases
 
@@ -70,13 +70,15 @@ npx prisma migrate deploy
 
 This creates all tables **plus** the CHECK constraints and the immutable-ledger triggers.
 
-## 7. Seed demo data
+## 7. Load sample data
 
 ```powershell
 npm run db:seed
 ```
 
-You'll see the demo logins printed at the end.
+This **erases** the local `brewqr` database and fills it with a sample cafe, menu, tables, two weeks of orders and test accounts (printed at the end). It refuses to run with `NODE_ENV=production` or against a non-local database.
+
+To start from an empty cafe instead, the way production does, skip this step and run `npm run setup`.
 
 ## 8. Start the application
 
@@ -87,9 +89,9 @@ npm run dev
 The console prints something like:
 
 ```
-☕ BrewQR ready (development)
+BrewQR listening on 0.0.0.0:3000 (development)
    Local:   http://localhost:3000
-   Network: http://192.168.1.10:3000   ← open this on your phone (same Wi-Fi)
+   Network: http://192.168.1.10:3000   (phones on the same Wi-Fi)
 ```
 
 > Always start with `npm run dev` (not `npx next dev`) — the custom server also runs Socket.IO and the payment reconciler.
@@ -100,7 +102,7 @@ The console prints something like:
 Start-Process "http://localhost:3000"
 ```
 
-Use the one-click demo buttons on the home page, or log in with the accounts in the README.
+Sign in with one of the sample accounts printed by `npm run db:seed`.
 
 ## 10. Test on a mobile phone over Wi-Fi
 
@@ -144,5 +146,5 @@ npm test
 | Food photos missing | They load from images.unsplash.com; without internet a styled placeholder is shown. Upload your own via Owner → Menu. |
 | `npm run db:seed` says tables are immutable | Seed uses `TRUNCATE`, which is allowed. If you edited the trigger, run `npm run db:reset`. |
 | Razorpay checkout doesn't open | Check `RAZORPAY_KEY_ID` starts with `rzp_test_`, `PAYMENT_GATEWAY="razorpay"`, and that the browser can reach checkout.razorpay.com. |
-| Razorpay webhooks not arriving | Webhooks need public HTTPS: run `ngrok http 3000` and use the https URL + `/api/webhooks/razorpay`. Payments still settle via callback + reconciler meanwhile. |
+| Razorpay webhooks not arriving | Webhooks need a public HTTPS URL. Locally, use a tunnel (e.g. `ngrok http 3000`) and register `<https-url>/api/webhooks/razorpay`. Payments still settle via callback + reconciler meanwhile. |
 | Tests fail with "Set TEST_DATABASE_URL" | Add it to `.env` and create the `brewqr_test` database (step 5). Tests wipe that database, never `brewqr`. |

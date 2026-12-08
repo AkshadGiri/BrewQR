@@ -8,6 +8,7 @@ import { formatINR } from "../money";
 import { confirmOrderAndCreateKot, lockPayment, notify, transitionPayment, type Source } from "./core";
 import { activeProvider, getGateway, GatewayError, type GatewayPayment } from "./gateway";
 import { demoMode } from "../demo";
+import { mockGatewayAllowed } from "../env";
 import { cancelOrderAfterRefund, creditWalletTopup, getOrCreateWallet } from "./wallet.service";
 import type { CheckoutPayload, InitiateResult, PaymentMethodService, RefundInput, RefundResult } from "./types";
 
@@ -330,7 +331,7 @@ export class RazorpayPaymentService implements PaymentMethodService {
   async reconcileStale(olderThanSeconds = 45) {
     const cutoff = new Date(Date.now() - olderThanSeconds * 1000);
     const stale = await prisma.payment.findMany({
-      where: { method: "UPI", status: { in: ["PENDING", "AUTHORIZED"] }, updatedAt: { lt: cutoff }, providerOrderId: { not: null } },
+      where: { method: "UPI", status: { in: ["PENDING", "AUTHORIZED"] }, updatedAt: { lt: cutoff }, providerOrderId: { not: null }, ...(mockGatewayAllowed() ? {} : { provider: "RAZORPAY" as const }) },
       take: 25,
       orderBy: { updatedAt: "asc" },
     });

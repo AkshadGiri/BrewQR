@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
 import { TABLE_COOKIE } from "@/lib/auth";
+import { cookieSecure } from "@/lib/env";
 
 /** QR target: /t/<token>. Validates the token, remembers the table, opens the menu. */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ token: string }> }) {
@@ -12,6 +13,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
   if (!qr || !qr.isActive || !qr.table.isActive) return NextResponse.redirect(new URL("/menu?qr=invalid", origin));
   await prisma.qrToken.update({ where: { id: qr.id }, data: { scanCount: { increment: 1 } } });
   const res = NextResponse.redirect(new URL("/menu", origin));
-  res.cookies.set(TABLE_COOKIE, token, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 6 });
+  res.cookies.set(TABLE_COOKIE, token, { httpOnly: true, sameSite: "lax", secure: cookieSecure(), path: "/", maxAge: 60 * 60 * 6 });
   return res;
 }

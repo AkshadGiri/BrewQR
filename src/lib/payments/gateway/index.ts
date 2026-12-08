@@ -2,6 +2,7 @@ import type { GatewayProvider } from "@prisma/client";
 import { RazorpayGateway } from "./razorpay";
 import { MockGateway } from "./mock";
 import type { PaymentGateway } from "./types";
+import { isProduction, mockGatewayAllowed } from "../../env";
 
 export * from "./types";
 
@@ -17,8 +18,12 @@ export function razorpayConfigured() {
   return !!(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
 }
 
-/** Which provider NEW UPI payments use. PAYMENT_GATEWAY = razorpay | mock | auto (default). */
+/**
+ * Which provider NEW UPI payments use. PAYMENT_GATEWAY = razorpay | mock | auto (default).
+ * Production always uses Razorpay; the simulator is for development and tests only.
+ */
 export function activeProvider(): GatewayProvider {
+  if (isProduction()) return "RAZORPAY";
   const mode = (process.env.PAYMENT_GATEWAY ?? "auto").toLowerCase();
   if (mode === "razorpay") return "RAZORPAY";
   if (mode === "mock") return "MOCK";
@@ -34,6 +39,7 @@ export function getGateway(provider: GatewayProvider): PaymentGateway {
     rzp ??= new RazorpayGateway(process.env.RAZORPAY_KEY_ID ?? "", process.env.RAZORPAY_KEY_SECRET ?? "", process.env.RAZORPAY_WEBHOOK_SECRET ?? "");
     return rzp;
   }
+  if (!mockGatewayAllowed()) throw new Error("The simulated payment gateway is disabled in production");
   if (g.__brewqrGateways?.mock) return g.__brewqrGateways.mock;
   mock ??= new MockGateway();
   return mock;
