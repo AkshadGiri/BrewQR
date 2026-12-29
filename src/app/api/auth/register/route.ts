@@ -8,7 +8,8 @@ import { AppError } from "@/lib/errors";
 
 const schema = z.object({
   name: z.string().trim().min(2, "Enter your name").max(60),
-  phone: z.string().trim().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit mobile number"),
+  // Accept what phones autofill: "+91 98765 43210", "098765-43210", "9876543210".
+  phone: z.preprocess((v) => (typeof v === "string" ? v.replace(/\D/g, "").replace(/^(?:91|0)(?=\d{10}$)/, "") : v), z.string().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit mobile number")),
   email: z.string().trim().toLowerCase().email().optional().or(z.literal("")),
   password: z.string().min(6, "Password must be at least 6 characters").max(72),
 });

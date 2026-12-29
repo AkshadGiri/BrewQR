@@ -16,6 +16,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { DemoBadge, PaymentStatusBadge, METHOD_LABEL } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/misc";
 
+type UpiPay = { upiId: string | null; payeeName: string; link: string | null; qr: string | null; amountIncluded: boolean };
 type Order = {
   id: string; orderNumber: number; status: string; paymentMethod: string; paymentStatus: string; subtotalPaise: number; taxPaise: number; servicePaise: number; totalPaise: number; notes: string | null; cancelReason: string | null; createdAt: string; confirmedAt: string | null;
   table: { label: string };
@@ -27,13 +28,13 @@ type Order = {
 export default function OrderPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const [data, setData] = React.useState<{ order: Order; checkout: CheckoutPayload | null } | null>(null);
+  const [data, setData] = React.useState<{ order: Order; checkout: CheckoutPayload | null; upiPay?: UpiPay | null } | null>(null);
   const [err, setErr] = React.useState<string | null>(null);
   const [cancelOpen, setCancelOpen] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const prev = React.useRef<string | null>(null);
 
-  const load = React.useCallback(() => api<{ order: Order; checkout: CheckoutPayload | null }>(`/api/orders/${id}`).then((d) => { setData(d); setErr(null); }).catch((e) => setErr(e.message)), [id]);
+  const load = React.useCallback(() => api<{ order: Order; checkout: CheckoutPayload | null; upiPay?: UpiPay | null }>(`/api/orders/${id}`).then((d) => { setData(d); setErr(null); }).catch((e) => setErr(e.message)), [id]);
   React.useEffect(() => {
     load();
     const t = setInterval(load, 6000); // fallback if sockets are blocked on the network
@@ -49,7 +50,7 @@ export default function OrderPage() {
 
   if (err) return <><SubHeader title="Order" back="/profile" /><p className="p-10 text-center text-sm text-berry">{err}</p></>;
   if (!data) return <div className="flex min-h-dvh items-center justify-center"><Spinner /></div>;
-  const { order, checkout } = data;
+  const { order, checkout, upiPay } = data;
   const p = order.payment!;
 
   const steps = [
@@ -72,7 +73,7 @@ export default function OrderPage() {
         : order.kot
           ? { icon: <ChefHat className="h-7 w-7" />, title: order.kot.status === "NEW" ? "Sent to kitchen" : "Being prepared", sub: `KOT #${order.kot.kotNumber}`, tone: "bg-ink text-cream-50" }
           : p.method === "COUNTER" && p.status === "PENDING"
-            ? { icon: <HandCoins className="h-7 w-7" />, title: "Pay at the counter", sub: `Show order #${order.orderNumber} · ${formatINR(order.totalPaise, { decimals: true })}`, tone: "bg-saffron text-white" }
+            ? { icon: <HandCoins className="h-7 w-7" />, title: p.counterMode === "UPI" ? "Scan & pay by UPI" : "Pay at the counter", sub: p.counterMode === "UPI" ? `${formatINR(order.totalPaise, { decimals: true })} · the cashier confirms it` : `Show order #${order.orderNumber} · ${formatINR(order.totalPaise, { decimals: true })}`, tone: "bg-saffron text-white" }
             : p.status === "FAILED"
               ? { icon: <XCircle className="h-7 w-7" />, title: "Payment failed", sub: p.failureReason ?? "You can retry", tone: "bg-berry text-white" }
               : { icon: <CreditCard className="h-7 w-7" />, title: "Waiting for payment", sub: "We'll confirm as soon as the bank does.", tone: "bg-clay text-white" };
@@ -160,7 +161,8 @@ export default function OrderPage() {
               {p.method === "UPI" && p.status === "FAILED" && (
                 <Button className="w-full" variant="accent" size="lg" loading={busy} onClick={retry}><RotateCcw className="h-4 w-4" /> Retry UPI payment</Button>
               )}
-              {p.method === "COUNTER" && (
+              {p.method === "COUNTER" && p.counterMode === "UPI" && upiPay && <UpiQrCard pay={upiPay} order={order} />}
+              {p.method === "COUNTER" && !(p.counterMode === "UPI" && upiPay) && (
                 <div className="rounded-2xl border-2 border-dashed border-saffron bg-saffron-50 p-4 text-center">
                   <p className="text-xs font-bold uppercase tracking-wide text-saffron-700">Show this at the counter</p>
                   <p className="mt-1 font-display text-4xl font-semibold">#{order.orderNumber}</p>
@@ -255,5 +257,39 @@ function CancelDialog({ open, onClose, orderId, onDone }: { open: boolean; onClo
         </div>
       </div>
     </Dialog>
+  );
+}
+
+function UpiQrCard({ pay, order }: { pay: UpiPay; order: Order }) {
+  const amount = formatINR(order.totalPaise, { decimals: true });
+  return (
+    <div className="rounded-2xl border-2 border-clay/40 bg-clay-50 p-4 text-center">
+      <p className="text-xs font-bold uppercase tracking-wide text-clay-700">Scan and pay with any UPI app</p>
+      <p className="mt-1 font-display text-3xl font-semibold tabular-nums">{amount}</p>
+      <p className="text-sm text-ink-500">to {pay.payeeName}</p>
+      {pay.qr && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={pay.qr} alt={`UPI QR code for ${pay.payeeName}`} className="mx-auto mt-3 aspect-square w-56 max-w-full rounded-xl bg-white object-contain p-2" />
+      )}
+      {!pay.amountIncluded && <p className="mt-2 text-xs font-semibold text-saffron-700">Enter the amount {amount} in your UPI app.</p>}
+      {pay.upiId && (
+        <button
+          type="button"
+          onClick={() => navigator.clipboard?.writeText(pay.upiId!).then(() => toast.success("UPI ID copied"), () => {})}
+          className="mt-2 font-mono text-sm font-semibold text-ink-500 underline decoration-dotted"
+          title="Copy UPI ID"
+        >
+          {pay.upiId}
+        </button>
+      )}
+      {pay.link && (
+        <a href={pay.link} className="mt-3 flex h-12 w-full items-center justify-center rounded-xl bg-clay text-[15px] font-bold text-white hover:bg-clay-600">
+          Open UPI app
+        </a>
+      )}
+      <p className="mt-3 text-xs text-ink-400">
+        Order #{order.orderNumber}. After paying, show the payment screen to the cashier if asked. The kitchen starts as soon as the cashier confirms your payment.
+      </p>
+    </div>
   );
 }

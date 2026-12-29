@@ -2,6 +2,7 @@ import { route } from "@/lib/api";
 import { requireUser } from "@/lib/auth";
 import { getOrderForViewer } from "@/lib/orders/order.service";
 import { razorpayService } from "@/lib/payments";
+import { upiPayDetails } from "@/lib/upi";
 
 const lastReconcile = new Map<string, number>();
 
@@ -24,5 +25,8 @@ export const GET = route<{ id: string }>(async (_req, { params }) => {
   }
   let checkout = null;
   if (p && p.method === "UPI" && p.status === "PENDING" && user.id === order.customerId) checkout = await razorpayService.checkoutPayload(p.id).catch(() => null);
-  return { order, checkout };
+  let upiPay = null;
+  const cp = order.payment;
+  if (cp && cp.method === "COUNTER" && cp.counterMode === "UPI" && cp.status === "PENDING" && user.id === order.customerId) upiPay = await upiPayDetails(user.cafeId, order);
+  return { order, checkout, upiPay };
 });

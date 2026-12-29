@@ -42,6 +42,7 @@ export class RazorpayPaymentService implements PaymentMethodService {
     }
 
     const provider = payment.provider ?? activeProvider();
+    if (!provider) throw new AppError("ONLINE_UPI_OFF", "Online UPI payments are turned off. Please choose another method.", 400);
     const gateway = getGateway(provider);
     let gOrder;
     try {
@@ -430,8 +431,9 @@ export class RazorpayPaymentService implements PaymentMethodService {
       if (existing.status === "PENDING" && existing.providerOrderId) return { paymentId: existing.id, status: existing.status, checkout: await this.checkoutPayload(existing.id) };
       return { paymentId: existing.id, status: existing.status };
     }
-    const wallet = await getOrCreateWallet(prisma, actor.id);
     const provider = activeProvider();
+    if (!provider) throw new AppError("ONLINE_UPI_OFF", "Online wallet top-up is not available. Ask the cashier to add money to your wallet.", 400);
+    const wallet = await getOrCreateWallet(prisma, actor.id);
     let payment;
     try {
       payment = await prisma.payment.create({

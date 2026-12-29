@@ -19,16 +19,22 @@ export function razorpayConfigured() {
 }
 
 /**
- * Which provider NEW UPI payments use. PAYMENT_GATEWAY = razorpay | mock | auto (default).
- * Production always uses Razorpay; the simulator is for development and tests only.
+ * Which provider NEW online (gateway) UPI payments use, or null when online UPI is off.
+ * PAYMENT_GATEWAY = razorpay | mock | auto (default).
+ * Production uses Razorpay only when its keys are set. Without them the cafe takes UPI
+ * through its own QR code, confirmed by the cashier (see counter.service.ts).
  */
-export function activeProvider(): GatewayProvider {
-  if (isProduction()) return "RAZORPAY";
+export function activeProvider(): GatewayProvider | null {
+  if (isProduction()) return razorpayConfigured() ? "RAZORPAY" : null;
   const mode = (process.env.PAYMENT_GATEWAY ?? "auto").toLowerCase();
   if (mode === "razorpay") return "RAZORPAY";
   if (mode === "mock") return "MOCK";
+  if (mode === "off" || mode === "none") return null;
   return razorpayConfigured() || g.__brewqrGateways?.razorpay ? "RAZORPAY" : "MOCK";
 }
+
+/** Online UPI through a payment gateway is available. */
+export const onlineUpiEnabled = () => activeProvider() !== null;
 
 let rzp: RazorpayGateway | undefined;
 let mock: MockGateway | undefined;

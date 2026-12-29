@@ -50,7 +50,7 @@ function Payments() {
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-300" />
           <Input className="pl-9" placeholder="Txn ref, gateway id, order #" value={f.q} onChange={set("q")} aria-label="Search" />
         </label>
-        <Select value={f.method} onChange={set("method")} aria-label="Method"><option value="ALL">All methods</option><option value="UPI">UPI</option><option value="WALLET">Wallet</option><option value="COUNTER">Cash/Card</option><option value="UDHAAR">Udhaar</option></Select>
+        <Select value={f.method} onChange={set("method")} aria-label="Method"><option value="ALL">All methods</option><option value="UPI">UPI</option><option value="WALLET">Wallet</option><option value="COUNTER">Counter (cash · card · UPI QR)</option><option value="UDHAAR">Udhaar</option></Select>
         <Select value={f.status} onChange={set("status")} aria-label="Status"><option value="ALL">All statuses</option>{["INITIATED", "PENDING", "AUTHORIZED", "PAID", "FAILED", "REJECTED", "REFUND_PENDING", "REFUNDED"].map((s) => <option key={s}>{s}</option>)}</Select>
         <Select value={f.purpose} onChange={set("purpose")} aria-label="Purpose"><option value="ALL">Orders + top-ups</option><option value="ORDER">Orders</option><option value="WALLET_TOPUP">Wallet top-ups</option></Select>
         <div className="flex gap-2"><Input type="date" value={f.from} onChange={set("from")} aria-label="From" /><Input type="date" value={f.to} onChange={set("to")} aria-label="To" /></div>

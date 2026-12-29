@@ -17,6 +17,8 @@ export type PlaceOrderInput = {
   items: CartLine[];
   notes?: string;
   method: PaymentMethod;
+  /** COUNTER only: "UPI" means the customer pays to the cafe UPI QR and the cashier confirms it. */
+  counterMode?: "UPI";
   idempotencyKey: string;
 };
 
@@ -38,6 +40,12 @@ export async function placeOrder(actor: Actor & { cafeId: string }, input: Place
   const quote = await priceCart(prisma, actor.cafeId, input.items);
 
   // Fast, friendly pre-checks (authoritative checks happen atomically inside each service).
+  if (input.method === "UPI" && !activeProvider()) throw new AppError("ONLINE_UPI_OFF", "Online UPI is not available. Choose \"UPI – scan cafe QR\" instead.", 400);
+  if (input.counterMode === "UPI") {
+    if (input.method !== "COUNTER") throw Errors.invalid("UPI QR is a counter payment");
+    const cafe = await prisma.cafe.findUniqueOrThrow({ where: { id: actor.cafeId }, select: { upiId: true, upiQrImage: true } });
+    if (!cafe.upiId && !cafe.upiQrImage) throw new AppError("UPI_QR_NOT_SET", "The cafe has not set up its UPI QR yet. Please pay at the counter.", 400);
+  }
   if (input.method === "UDHAAR") {
     const c = await creditSummary(actor.id);
     if (!c.enabled) throw new AppError("UDHAAR_NOT_AUTHORIZED", "Udhaar is not enabled for your account", 403);
@@ -87,13 +95,14 @@ export async function placeOrder(actor: Actor & { cafeId: string }, input: Place
           customerId: actor.id,
           method: input.method,
           provider,
+          counterMode: input.method === "COUNTER" && input.counterMode === "UPI" ? "UPI" : null,
           amountPaise: quote.totalPaise,
           idempotencyKey: `order:${order.id}`,
           isDemo: provider === "MOCK" || demoMode(),
         },
       });
       await tx.paymentStatusHistory.create({ data: { paymentId: payment.id, toStatus: "INITIATED", actorId: actor.id, source: "CUSTOMER", note: `Order #${order.orderNumber} placed` } });
-      await audit(tx, { actor, action: "ORDER_PLACED", entityType: "Order", entityId: order.id, metadata: { orderNumber: order.orderNumber, totalPaise: quote.totalPaise, method: input.method, table: table.label } });
+      await audit(tx, { actor, action: "ORDER_PLACED", entityType: "Order", entityId: order.id, metadata: { orderNumber: order.orderNumber, totalPaise: quote.totalPaise, method: input.method, counterMode: input.counterMode ?? null, table: table.label } });
       return { order, payment };
     });
   } catch (e) {

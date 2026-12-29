@@ -110,10 +110,11 @@ function WalletTab() {
   const [amt, setAmt] = React.useState("200");
   const [busy, setBusy] = React.useState(false);
   const [demo, setDemo] = React.useState(false);
+  const [online, setOnline] = React.useState<boolean | null>(null);
   const load = React.useCallback(() => api<{ balancePaise: number; entries: Entry[] }>("/api/wallet").then(setData), []);
   React.useEffect(() => {
     load();
-    api<{ demo: boolean }>("/api/payments-config").then((r) => setDemo(r.demo)).catch(() => {});
+    api<{ demo: boolean; onlineUpi: boolean }>("/api/payments-config").then((r) => { setDemo(r.demo); setOnline(r.onlineUpi); }).catch(() => setOnline(false));
   }, [load]);
   useRealtime({ "wallet.updated": () => load() });
 
@@ -153,10 +154,10 @@ function WalletTab() {
         <div className="relative">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-chalk-300">Wallet balance</p>
           <p className="mt-1 font-display text-4xl font-semibold tabular-nums">{formatINR(data.balancePaise, { decimals: true })}</p>
-          <p className="mt-1 text-xs text-chalk-300">Credited only after the payment gateway confirms your top-up.</p>
+          <p className="mt-1 text-xs text-chalk-300">{online === false ? "To add money, pay at the counter and the cashier will add it to your wallet." : "Credited only after the payment gateway confirms your top-up."}</p>
         </div>
       </section>
-      <section className="rounded-3xl border border-cream-200 bg-surface p-4 shadow-card">
+      {online && <section className="rounded-3xl border border-cream-200 bg-surface p-4 shadow-card">
         <p className="mb-2 flex items-center gap-2 text-sm font-bold">Add money {demo && <DemoBadge />}</p>
         <div className="mb-3 flex gap-2">
           {["100", "200", "500", "1000"].map((v) => (
@@ -168,7 +169,7 @@ function WalletTab() {
           <Button variant="accent" loading={busy} onClick={topup}><Plus className="h-4 w-4" /> Top up</Button>
         </div>
         <p className="mt-2 text-xs text-ink-400">Between ₹10 and ₹10,000 via UPI.</p>
-      </section>
+      </section>}
       <section className="rounded-3xl border border-cream-200 bg-surface shadow-card">
         <h3 className="border-b border-cream-200 px-4 py-3 text-xs font-bold uppercase tracking-[0.15em] text-ink-400">Transactions</h3>
         {data.entries.length === 0 ? <p className="p-6 text-center text-sm text-ink-400">No wallet activity yet.</p> : (

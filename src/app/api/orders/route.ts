@@ -10,7 +10,8 @@ import { Errors } from "@/lib/errors";
 const schema = z.object({
   items: cartSchema,
   notes: z.string().max(200).optional(),
-  method: z.enum(["UPI", "WALLET", "COUNTER", "UDHAAR"]),
+  // UPI_QR = pay to the cafe own UPI QR; stored as a COUNTER payment that the cashier confirms.
+  method: z.enum(["UPI", "UPI_QR", "WALLET", "COUNTER", "UDHAAR"]),
   idempotencyKey: z.string().min(8).max(64),
 });
 
@@ -19,7 +20,8 @@ export const POST = route(async (req) => {
   const input = await body(req, schema);
   const table = await currentTable();
   if (!table) throw Errors.invalid("Table not detected. Please scan the QR code on your table.");
-  return placeOrder(user, { ...input, tableId: table.id });
+  const { method, ...rest } = input;
+  return placeOrder(user, { ...rest, tableId: table.id, ...(method === "UPI_QR" ? { method: "COUNTER", counterMode: "UPI" } : { method }) });
 });
 
 export const GET = route(async () => {

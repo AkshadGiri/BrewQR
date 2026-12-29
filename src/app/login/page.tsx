@@ -43,7 +43,7 @@ function Login() {
   return (
     <AuthShell title="Welcome back" sub="Sign in to order, pay and track — or to open your staff console.">
       <form onSubmit={submit} className="space-y-4">
-        <Field label="Email or mobile" htmlFor="id"><Input id="id" autoComplete="username" value={identifier} onChange={(e) => setId(e.target.value)} placeholder="you@example.com or 98765 43210" required /></Field>
+        <Field label="Email or mobile" htmlFor="id"><Input id="id" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={identifier} onChange={(e) => setId(e.target.value)} placeholder="you@example.com or 98765 43210" required /></Field>
         <Field label="Password" htmlFor="pw"><Input id="pw" type="password" autoComplete="current-password" value={password} onChange={(e) => setPw(e.target.value)} required /></Field>
         <Button type="submit" size="lg" className="w-full" loading={busy}>Sign in</Button>
       </form>

@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { CheckCircle2, CircleDashed } from "lucide-react";
+import { CheckCircle2, CircleDashed, QrCode, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/client/api";
 import { fmtDateTime } from "@/lib/utils";
@@ -12,8 +12,8 @@ import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/misc";
 
 type S = {
-  cafe: { name: string; tagline: string | null; address: string | null; phone: string | null; taxBps: number; serviceBps: number; udhaarGlobal: boolean };
-  integrations: { payments: { activeProvider: string; razorpayConfigured: boolean; razorpayMode: string | null; webhookSecretSet: boolean; autoCapture: boolean }; cloudinary: boolean; fcm: boolean };
+  cafe: { name: string; tagline: string | null; address: string | null; phone: string | null; taxBps: number; serviceBps: number; udhaarGlobal: boolean; upiId: string | null; upiPayeeName: string | null; upiQrImage: string | null };
+  integrations: { payments: { activeProvider: string | null; razorpayConfigured: boolean; razorpayMode: string | null; webhookSecretSet: boolean; autoCapture: boolean }; cloudinary: boolean; fcm: boolean };
   baseUrl: string;
   webhookStats: { provider: string; _count: number; _max: { receivedAt: string | null } }[];
   failedHooks: number;
@@ -63,12 +63,13 @@ export default function SettingsPage() {
             }}>Save settings</Button>
           </CardBody>
         </Card>
+        <UpiCard cafe={s.cafe} />
         <Card>
-          <CardHeader><CardTitle>Integrations</CardTitle><Badge tone={p.activeProvider === "RAZORPAY" ? "sage" : "saffron"}>UPI via {p.activeProvider === "RAZORPAY" ? `Razorpay ${p.razorpayMode ?? ""}` : "simulator (development)"}</Badge></CardHeader>
+          <CardHeader><CardTitle>Integrations</CardTitle><Badge tone={p.activeProvider === "RAZORPAY" ? "sage" : p.activeProvider === "MOCK" ? "saffron" : "dark"}>Online UPI: {p.activeProvider === "RAZORPAY" ? `Razorpay ${p.razorpayMode ?? ""}` : p.activeProvider === "MOCK" ? "simulator (development)" : "off"}</Badge></CardHeader>
           <CardBody>
             <ul className="divide-y divide-cream-200">
-              {ok(p.razorpayConfigured, "Razorpay API keys", p.razorpayConfigured ? `Mode: ${p.razorpayMode}. Auto-capture ${p.autoCapture ? "on" : "off"}.` : "Not configured. UPI payments need Razorpay API keys on the server.")}
-              {ok(p.webhookSecretSet, "Razorpay webhook secret", `Webhook URL: ${s.baseUrl}/api/webhooks/razorpay`)}
+              {ok(p.razorpayConfigured, "Razorpay online UPI (optional)", p.razorpayConfigured ? `Mode: ${p.razorpayMode}. Auto-capture ${p.autoCapture ? "on" : "off"}.` : "Off. Customers pay to your own UPI QR and the cashier confirms each payment.")}
+              {p.razorpayConfigured && ok(p.webhookSecretSet, "Razorpay webhook secret", `Webhook URL: ${s.baseUrl}/api/webhooks/razorpay`)}
               {ok(s.integrations.cloudinary, "Cloudinary image uploads", s.integrations.cloudinary ? "Menu images upload to your Cloudinary folder." : "Optional. Without it, paste image URLs in the menu editor.")}
               {ok(s.integrations.fcm, "Firebase Cloud Messaging", "Optional push notifications. Live in-app updates work without it.")}
             </ul>
@@ -81,5 +82,62 @@ export default function SettingsPage() {
         </Card>
       </div>
     </div>
+  );
+}
+
+function UpiCard({ cafe }: { cafe: S["cafe"] }) {
+  const [upiId, setUpiId] = React.useState(cafe.upiId ?? "");
+  const [payee, setPayee] = React.useState(cafe.upiPayeeName ?? "");
+  const [image, setImage] = React.useState<string | null>(cafe.upiQrImage);
+  const [busy, setBusy] = React.useState(false);
+  const fileRef = React.useRef<HTMLInputElement>(null);
+
+  function pick(file: File | undefined) {
+    if (!file) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return toast.error("Choose a PNG, JPG or WEBP image");
+    if (file.size > 400 * 1024) return toast.error("Image must be under 400 KB. Crop it to just the QR code.");
+    const r = new FileReader();
+    r.onload = () => setImage(String(r.result));
+    r.readAsDataURL(file);
+  }
+
+  async function save() {
+    setBusy(true);
+    try {
+      await api("/api/admin/settings", { method: "PATCH", body: { upiId: upiId.trim(), upiPayeeName: payee.trim(), upiQrImage: image ?? "" } });
+      toast.success("UPI QR settings saved");
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const active = !!(upiId.trim() || image);
+  return (
+    <Card>
+      <CardHeader><CardTitle className="flex items-center gap-2"><QrCode className="h-4 w-4" /> UPI QR payments</CardTitle><Badge tone={active ? "sage" : "dark"}>{active ? "On" : "Off"}</Badge></CardHeader>
+      <CardBody className="space-y-4">
+        <p className="text-sm text-ink-500">Customers pick <b>UPI · scan cafe QR</b>, pay straight to your account with any UPI app, and the cashier or owner confirms the payment. No gateway, no commission.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Your UPI ID" htmlFor="upi" hint="e.g. cafename@okaxis. The QR then has the exact amount filled in."><Input id="upi" value={upiId} onChange={(e) => setUpiId(e.target.value)} placeholder="name@bank" autoCapitalize="none" autoCorrect="off" spellCheck={false} /></Field>
+          <Field label="Name shown to customers" htmlFor="payee"><Input id="payee" value={payee} onChange={(e) => setPayee(e.target.value)} placeholder={cafe.name} maxLength={50} /></Field>
+        </div>
+        <div className="rounded-2xl bg-cream-100 p-4">
+          <p className="text-sm font-semibold">Your own QR image (optional)</p>
+          <p className="text-xs text-ink-400">Upload the QR from your bank or PhonePe / Paytm / GPay business app. If you upload one, customers see it instead of the generated QR and type the amount themselves.</p>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            {image && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={image} alt="Your UPI QR" className="h-28 w-28 rounded-xl bg-white object-contain p-1 ring-1 ring-cream-200" />
+            )}
+            <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
+            <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()}><Upload className="h-4 w-4" /> {image ? "Replace image" : "Upload QR image"}</Button>
+            {image && <Button variant="ghost" size="sm" className="text-berry" onClick={() => setImage(null)}><Trash2 className="h-4 w-4" /> Remove</Button>}
+          </div>
+        </div>
+        <Button loading={busy} onClick={save}>Save UPI settings</Button>
+      </CardBody>
+    </Card>
   );
 }

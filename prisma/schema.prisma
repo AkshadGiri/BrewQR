@@ -60,6 +60,7 @@ enum GatewayProvider {
 enum CounterMode {
   CASH
   CARD
+  UPI // customer paid to the cafe UPI QR; confirmed manually by cashier/owner
 }
 
 enum KotStatus {
@@ -129,6 +130,9 @@ model Cafe {
   serviceBps   Int      @default(0)
   currency     String   @default("INR")
   udhaarGlobal Boolean  @default(true)
+  upiId        String? // cafe UPI ID (VPA) used to build the pay-by-QR code
+  upiPayeeName String? // name shown in the customer UPI app
+  upiQrImage   String? // optional uploaded QR image (data URL), shown instead of the generated one
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

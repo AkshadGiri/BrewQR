@@ -5,12 +5,13 @@ import { ChefHat, Volume2, VolumeX, Printer, Clock, Check, Flame, BellRing, Uten
 import { toast } from "sonner";
 import { api } from "@/lib/client/api";
 import { useRealtime } from "@/lib/client/socket";
-import { chime, unlockAudio } from "@/lib/client/sound";
+import { useAlertSound, type Tone } from "@/lib/client/sound";
 import { cn, fmtTime } from "@/lib/utils";
 import { Dialog } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/misc";
 import { LogoutButton, LiveDot } from "@/components/staff/logout";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 type Item = { id: string; nameSnapshot: string; quantity: number; addOnsSnapshot: { name: string }[]; instructions: string | null; prepStatus: "PENDING" | "PREPARING" | "READY" };
 type Kot = { id: string; kotNumber: number; status: "NEW" | "PREPARING" | "READY" | "SERVED"; printCount: number; createdAt: string; acceptedAt: string | null; readyAt: string | null; order: { id: string; orderNumber: number; paymentMethod: string; notes: string | null; table: { label: string }; customer: { name: string }; items: Item[] } };
@@ -23,15 +24,37 @@ const COLS = [
 
 export default function KitchenPage() {
   const [kots, setKots] = React.useState<Kot[] | null>(null);
-  const [sound, setSound] = React.useState(false);
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [busy, setBusy] = React.useState<string | null>(null);
   const [me, setMe] = React.useState<{ role: string } | null>(null);
   const [now, setNow] = React.useState(Date.now());
-  const soundRef = React.useRef(sound);
-  soundRef.current = sound;
+  const sound = useAlertSound("kitchen");
+  // Last known status of every KOT. Sounds come from comparing each fresh list with it, so they
+  // also play when live updates drop and the 15-second refresh picks up the change.
+  const seen = React.useRef<Map<string, Kot["status"]> | null>(null);
 
-  const load = React.useCallback(() => api<{ kots: Kot[] }>("/api/kitchen/kots").then((r) => setKots(r.kots)).catch((e) => toast.error(e.message)), []);
+  const load = React.useCallback(
+    () =>
+      api<{ kots: Kot[] }>("/api/kitchen/kots")
+        .then((r) => {
+          const prev = seen.current;
+          if (prev) {
+            let tone: Tone | null = null;
+            for (const k of r.kots) {
+              const before = prev.get(k.id);
+              if (before === k.status) continue;
+              if (k.status === "NEW" && !before) tone = "new";
+              else if (k.status === "READY") tone = tone === "new" ? tone : "ready";
+              else if (k.status === "PREPARING" && !tone) tone = "preparing";
+            }
+            if (tone) sound.play(tone);
+          }
+          seen.current = new Map(r.kots.map((k) => [k.id, k.status]));
+          setKots(r.kots);
+        })
+        .catch((e) => toast.error(e.message)),
+    [sound.play],
+  );
   React.useEffect(() => {
     load();
     api<{ user: { role: string } }>("/api/auth/me").then((r) => setMe(r.user));
@@ -44,7 +67,6 @@ export default function KitchenPage() {
   }, [load]);
   const live = useRealtime({
     "kot.new": (p: { kotNumber: number; table: string }) => {
-      if (soundRef.current) chime("new");
       toast(`New KOT #${p.kotNumber} · ${p.table}`);
       load();
     },
@@ -93,43 +115,47 @@ export default function KitchenPage() {
   const counts = Object.fromEntries(COLS.map((c) => [c.status, kots?.filter((k) => k.status === c.status).length ?? 0]));
 
   return (
-    <div className="min-h-dvh bg-espresso text-chalk-100">
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-espresso/95 backdrop-blur">
+    <div className="min-h-dvh bg-cream text-ink">
+      <header className="sticky top-0 z-20 border-b border-cream-200 bg-cream/90 backdrop-blur">
         <div className="flex flex-wrap items-center gap-3 px-5 py-3">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-clay text-white"><ChefHat className="h-5 w-5" /></span>
           <div className="mr-auto">
-            <h1 className="font-display text-xl font-semibold text-chalk-50">Kitchen · Live KOTs</h1>
-            <p className="text-xs text-chalk-300/70">Only paid, cashier-approved or Udhaar-authorised orders appear here · {fmtTime(new Date(now))}</p>
+            <h1 className="font-display text-xl font-semibold">Kitchen · Live KOTs</h1>
+            <p className="text-xs text-ink-400">Only paid, cashier-approved or Udhaar-authorised orders appear here · {fmtTime(new Date(now))}</p>
           </div>
           <LiveDot on={live} />
-          <button onClick={() => setMenuOpen(true)} className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-3 py-2 text-sm font-semibold hover:bg-white/5"><ListChecks className="h-4 w-4" /> Item availability</button>
+          <button onClick={() => setMenuOpen(true)} className="inline-flex items-center gap-2 rounded-xl border border-cream-300 bg-surface px-3 py-2 text-sm font-semibold hover:bg-cream-100"><ListChecks className="h-4 w-4" /> Item availability</button>
           <button
-            onClick={() => {
-              unlockAudio();
-              setSound((s) => !s);
-              if (!sound) chime("new");
-            }}
-            className={cn("inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold", sound ? "bg-sage text-white" : "border border-white/15 hover:bg-white/5")}
+            onClick={sound.toggle}
+            aria-pressed={sound.on}
+            title={sound.on ? "Mute alert sounds" : "Turn alert sounds on"}
+            className={cn("inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold", sound.on ? "bg-sage text-white" : "border border-cream-300 bg-surface hover:bg-cream-100")}
           >
-            {sound ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />} {sound ? "Sound on" : "Enable sound"}
+            {sound.on ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />} {sound.on ? "Sound on" : "Muted"}
           </button>
-          {me?.role === "OWNER" && <Link href="/admin" className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold hover:bg-white/5"><LayoutDashboard className="h-4 w-4" /> Dashboard</Link>}
-          <LogoutButton className="hover:bg-white/5" />
+          {me?.role === "OWNER" && <Link href="/admin" className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold hover:bg-cream-100"><LayoutDashboard className="h-4 w-4" /> Dashboard</Link>}
+          <ThemeToggle />
+          <LogoutButton className="hover:bg-cream-100" />
         </div>
       </header>
+      {sound.on && sound.blocked && (
+        <div role="status" className="cursor-pointer bg-saffron-50 px-5 py-2 text-center text-sm font-semibold text-saffron-700">
+          Tap anywhere once to allow alert sounds. Your browser blocks sound until you do.
+        </div>
+      )}
 
       {!kots ? (
         <div className="flex justify-center py-24"><Spinner /></div>
       ) : (
         <main className="grid gap-4 p-4 lg:grid-cols-3">
           {COLS.map((col) => (
-            <section key={col.status} className="flex min-h-[60vh] flex-col rounded-3xl bg-white/[0.04] ring-1 ring-white/10">
+            <section key={col.status} className="flex min-h-[60vh] flex-col rounded-3xl bg-cream-100/70 ring-1 ring-cream-200">
               <h2 className="flex items-center justify-between px-4 py-3">
-                <span className="flex items-center gap-2 text-sm font-bold uppercase tracking-[0.15em] text-chalk-200"><span className={cn("h-2.5 w-2.5 rounded-full", col.accent)} /> {col.title}</span>
-                <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-sm font-bold tabular-nums">{counts[col.status]}</span>
+                <span className="flex items-center gap-2 text-sm font-bold uppercase tracking-[0.15em] text-ink-500"><span className={cn("h-2.5 w-2.5 rounded-full", col.accent)} /> {col.title}</span>
+                <span className="rounded-full bg-cream-200 px-2.5 py-0.5 text-sm font-bold tabular-nums">{counts[col.status]}</span>
               </h2>
               <div className="flex-1 space-y-3 px-3 pb-3">
-                {kots.filter((k) => k.status === col.status).length === 0 && <p className="py-10 text-center text-sm text-chalk-300/50">Nothing here</p>}
+                {kots.filter((k) => k.status === col.status).length === 0 && <p className="py-10 text-center text-sm text-ink-300">Nothing here</p>}
                 {kots
                   .filter((k) => k.status === col.status)
                   .map((k) => {
@@ -138,7 +164,7 @@ export default function KitchenPage() {
                     const warn = col.status !== "READY" && mins >= 10;
                     const allReady = k.order.items.every((i) => i.prepStatus === "READY");
                     return (
-                      <article key={k.id} className={cn("overflow-hidden rounded-2xl bg-cream-50 text-ink shadow-lift", col.status === "NEW" && "animate-fade-in ring-2 ring-clay", late && "ring-2 ring-berry")}>
+                      <article key={k.id} className={cn("overflow-hidden rounded-2xl bg-surface text-ink shadow-lift ring-1 ring-cream-200", col.status === "NEW" && "animate-fade-in ring-2 ring-clay", late && "ring-2 ring-berry")}>
                         <div className="flex items-start justify-between gap-2 border-b border-cream-200 px-4 py-3">
                           <div>
                             <p className="font-mono text-[11px] font-bold text-ink-400">KOT #{k.kotNumber} · Order #{k.order.orderNumber}</p>
@@ -175,7 +201,7 @@ export default function KitchenPage() {
                             disabled={busy === k.id}
                             className={cn(
                               "flex h-12 flex-1 items-center justify-center gap-2 rounded-xl text-[15px] font-extrabold text-white transition active:scale-[0.98] disabled:opacity-60",
-                              col.status === "NEW" ? "bg-clay hover:bg-clay-600" : col.status === "PREPARING" ? (allReady ? "bg-sage hover:bg-sage-700" : "bg-ink hover:bg-ink-600") : "bg-ink hover:bg-ink-600",
+                              col.status === "NEW" ? "bg-clay hover:bg-clay-600" : col.status === "PREPARING" ? (allReady ? "bg-sage hover:bg-sage-700" : "bg-ink text-cream hover:bg-ink-600") : "bg-ink text-cream hover:bg-ink-600",
                             )}
                           >
                             {busy === k.id ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-r-transparent" /> : col.status === "READY" ? <Utensils className="h-5 w-5" /> : col.status === "PREPARING" ? <BellRing className="h-5 w-5" /> : <Check className="h-5 w-5" />}
@@ -190,7 +216,7 @@ export default function KitchenPage() {
           ))}
         </main>
       )}
-      <p className="px-5 pb-6 text-center text-xs text-chalk-300/50">Tap an item to move it Pending → Preparing → Ready. Turn on sound once per session (browsers need a click to allow audio).</p>
+      <p className="px-5 pb-6 text-center text-xs text-ink-300">Tap an item to move it Pending → Preparing → Ready. Alert sounds play for new, preparing and ready orders; use the sound button to mute.</p>
       <AvailabilityDialog open={menuOpen} onClose={() => setMenuOpen(false)} />
     </div>
   );
