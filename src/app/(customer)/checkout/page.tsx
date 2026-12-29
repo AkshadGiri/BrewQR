@@ -2,7 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Wallet, Smartphone, Banknote, NotebookPen, Minus, Plus, Lock, ShieldCheck, ChevronRight, AlertCircle } from "lucide-react";
+import { Wallet, Smartphone, QrCode, Banknote, NotebookPen, Minus, Plus, Lock, ShieldCheck, ChevronRight, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { api, ApiError, newIdempotencyKey } from "@/lib/client/api";
 import { cn } from "@/lib/utils";
@@ -16,7 +16,7 @@ import { DemoBadge } from "@/components/ui/badge";
 import { FoodImage, Spinner } from "@/components/ui/misc";
 
 type Quote = { lines: { menuItemId: string; name: string; addOns: { name: string }[]; quantity: number; lineTotalPaise: number; instructions?: string }[]; subtotalPaise: number; taxPaise: number; servicePaise: number; totalPaise: number; taxBps: number };
-type Method = "WALLET" | "UPI" | "COUNTER" | "UDHAAR";
+type Method = "WALLET" | "UPI" | "UPI_QR" | "COUNTER" | "UDHAAR";
 type PlaceResult = { orderId: string; orderNumber: number; paymentId: string; status: string; next: "DONE" | "PAY_AT_COUNTER" | "GATEWAY_CHECKOUT"; checkout?: CheckoutPayload };
 
 export default function CheckoutPage() {
@@ -28,6 +28,7 @@ export default function CheckoutPage() {
   const [wallet, setWallet] = React.useState<number | null>(null);
   const [credit, setCredit] = React.useState<{ enabled: boolean; availablePaise: number; limitPaise: number; outstandingPaise: number } | null>(null);
   const [demoUpi, setDemoUpi] = React.useState(false);
+  const [pay, setPay] = React.useState<{ onlineUpi: boolean; upiQr: boolean }>({ onlineUpi: false, upiQr: false });
   const [method, setMethod] = React.useState<Method | null>(null);
   const [notes, setNotes] = React.useState("");
   const [placing, setPlacing] = React.useState(false);
@@ -35,7 +36,12 @@ export default function CheckoutPage() {
 
   React.useEffect(() => {
     api<{ table: { label: string } | null; user: { name: string; role: string } | null }>("/api/menu").then(setCtx).catch(() => setCtx({ table: null, user: null }));
-    api<{ demo: boolean }>("/api/payments-config").then((r) => setDemoUpi(r.demo)).catch(() => {});
+    api<{ demo: boolean; onlineUpi: boolean; upiQr: boolean }>("/api/payments-config")
+      .then((r) => {
+        setDemoUpi(r.demo);
+        setPay({ onlineUpi: r.onlineUpi, upiQr: r.upiQr });
+      })
+      .catch(() => {});
   }, []);
 
   React.useEffect(() => {
@@ -94,7 +100,7 @@ export default function CheckoutPage() {
         });
         return;
       }
-      toast.success(r.next === "PAY_AT_COUNTER" ? `Order #${r.orderNumber} placed — please pay at the counter` : `Order #${r.orderNumber} confirmed!`);
+      toast.success(method === "UPI_QR" ? `Order #${r.orderNumber} placed. Scan the cafe QR to pay.` : r.next === "PAY_AT_COUNTER" ? `Order #${r.orderNumber} placed. Please pay at the counter.` : `Order #${r.orderNumber} confirmed!`);
       router.push(orderUrl);
     } catch (e) {
       const err = e as ApiError;
@@ -130,7 +136,8 @@ export default function CheckoutPage() {
       disabled: !walletOk,
       right: wallet !== null && <span className="text-xs font-bold tabular-nums text-ink-500">{formatINR(wallet)}</span>,
     },
-    { id: "UPI", icon: <Smartphone className="h-5 w-5" />, title: <span className="flex items-center gap-2">UPI {demoUpi && <DemoBadge />}</span>, sub: demoUpi ? "Simulated payment (development only)" : "GPay · PhonePe · Paytm · any UPI app" },
+    { id: "UPI_QR", icon: <QrCode className="h-5 w-5" />, title: "UPI · scan cafe QR", sub: "GPay · PhonePe · Paytm · any UPI app. Kitchen starts after the cashier confirms.", hidden: !pay.upiQr },
+    { id: "UPI", icon: <Smartphone className="h-5 w-5" />, title: <span className="flex items-center gap-2">UPI online {demoUpi && <DemoBadge />}</span>, sub: demoUpi ? "Simulated payment (development only)" : "Confirmed automatically by the payment gateway", hidden: !pay.onlineUpi },
     { id: "COUNTER", icon: <Banknote className="h-5 w-5" />, title: "Cash / Card at counter", sub: "Kitchen starts after cashier approval" },
     {
       id: "UDHAAR",
@@ -251,7 +258,7 @@ export default function CheckoutPage() {
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-cream-200 bg-cream/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
         <div className="mx-auto max-w-xl">
           <Button size="lg" variant="accent" className="w-full" disabled={!method || !quote || !ctx.table || !isCustomer} loading={placing} onClick={place}>
-            {method === "UPI" ? "Pay" : method === "COUNTER" ? "Place order" : method === "UDHAAR" ? "Place on Udhaar" : method === "WALLET" ? "Pay from wallet" : "Select a payment method"}
+            {method === "UPI" ? "Pay" : method === "UPI_QR" ? "Place order & show QR" : method === "COUNTER" ? "Place order" : method === "UDHAAR" ? "Place on Udhaar" : method === "WALLET" ? "Pay from wallet" : "Select a payment method"}
             {quote && method && ` · ${formatINR(total, { decimals: true })}`}
           </Button>
         </div>

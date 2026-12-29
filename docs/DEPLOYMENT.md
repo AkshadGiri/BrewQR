@@ -9,7 +9,8 @@ How to run BrewQR in production for a real cafe. For running it on your own mach
 | A host that runs a long-lived Node process | Railway, Render, Fly.io or any VPS with Docker. Serverless platforms (e.g. Vercel) cannot run the real-time server. |
 | PostgreSQL 14+ | Managed is recommended (Railway Postgres, Neon, Supabase, RDS). Turn on automated daily backups. |
 | A domain with HTTPS | Table QR codes point at it, so pick one you will keep. Changing it later means reprinting every QR code. |
-| Razorpay account | Test keys for staging, live keys (after KYC/activation) for real payments. |
+| UPI ID or QR (default) | The cafe's own UPI ID or QR image, entered in Owner → Settings → UPI QR payments. Customers pay it directly and the cashier confirms. |
+| Razorpay account (optional) | Only for automatic online UPI. Test keys for staging, live keys (after KYC/activation) for real payments. |
 | Cloudinary account | Optional, for uploading menu photos. |
 
 The app ships as a Docker image (`Dockerfile`). It serves web pages, the API and live updates on a single port and runs the payment reconciler in the background.
@@ -24,9 +25,9 @@ Set these on the hosting platform. The server refuses to start in production if 
 |---|---|---|
 | `DATABASE_URL` | yes | PostgreSQL connection string |
 | `PUBLIC_BASE_URL` | yes | `https://order.yourcafe.in` (no trailing slash) |
-| `RAZORPAY_KEY_ID` | yes | `rzp_live_…` (or `rzp_test_…` for staging) |
-| `RAZORPAY_KEY_SECRET` | yes | From the Razorpay dashboard |
-| `RAZORPAY_WEBHOOK_SECRET` | yes | The secret you enter when creating the webhook (see below) |
+| `RAZORPAY_KEY_ID` | optional (all three or none) | `rzp_live_…` (or `rzp_test_…` for staging) |
+| `RAZORPAY_KEY_SECRET` | optional (all three or none) | From the Razorpay dashboard |
+| `RAZORPAY_WEBHOOK_SECRET` | optional (all three or none) | The secret you enter when creating the webhook (see below) |
 | `PORT` | no | Set by most platforms automatically; defaults to 3000 |
 | `RAZORPAY_AUTO_CAPTURE` | no | `true` (default) |
 | `UPI_EXPIRY_MINUTES` | no | `20` (default) |
@@ -47,7 +48,7 @@ The repository includes `railway.json`, which builds the Dockerfile, runs databa
 2. **Add PostgreSQL.** In the project: New → Database → PostgreSQL.
 3. **Set variables** on the app service (Variables tab):
    - `DATABASE_URL` = `${{Postgres.DATABASE_URL}}` (reference variable)
-   - `PUBLIC_BASE_URL`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` as above
+   - `PUBLIC_BASE_URL` as above, plus the three `RAZORPAY_*` keys only if you use Razorpay
 4. **Add a domain.** Settings → Networking → Generate Domain, or add your own custom domain and create the DNS record Railway shows. Put the final `https://` URL in `PUBLIC_BASE_URL`.
 5. **Deploy.** Railway builds the image, runs `prisma migrate deploy`, starts the server and waits for `/api/health` to return 200.
 6. **Create the cafe and owner account** (once), from your machine with the [Railway CLI](https://docs.railway.com/guides/cli):
@@ -57,7 +58,7 @@ The repository includes `railway.json`, which builds the Dockerfile, runs databa
    npm run setup             # run this inside that shell
    ```
    It asks for the cafe name, owner name, email and a password (minimum 12 characters). Running it again changes nothing.
-7. **Configure the Razorpay webhook.** Razorpay dashboard → Webhooks → Add:
+7. **(Razorpay only) Configure the Razorpay webhook.** Razorpay dashboard → Webhooks → Add:
    - URL: `<PUBLIC_BASE_URL>/api/webhooks/razorpay`
    - Secret: the same value as `RAZORPAY_WEBHOOK_SECRET`
    - Events: `payment.authorized`, `payment.captured`, `payment.failed`, `order.paid`, `refund.processed`, `refund.failed`
@@ -82,8 +83,9 @@ Put a reverse proxy with TLS in front (Caddy, nginx, or the platform's load bala
 
 ## Before going live: checklist
 
-- [ ] Live Razorpay keys (`rzp_live_…`) are set and the account is activated. The server logs a warning on boot while test keys are in use.
-- [ ] Razorpay webhook created with the six events above. After a first payment, Owner → Settings → Webhook deliveries shows events arriving.
+- [ ] Owner → Settings → UPI QR payments has the cafe UPI ID (or QR image), and a test order shows the right QR.
+- [ ] (Razorpay only) Live Razorpay keys (`rzp_live_…`) are set and the account is activated. The server logs a warning on boot while test keys are in use.
+- [ ] (Razorpay only) Razorpay webhook created with the six events above. After a first payment, Owner → Settings → Webhook deliveries shows events arriving.
 - [ ] A real test order paid with UPI and refunded from Owner → Payments.
 - [ ] Database backups enabled, and one restore tested.
 - [ ] `PUBLIC_BASE_URL` is the final domain; QR codes printed from Owner → Tables & QR open the menu on a phone.
@@ -116,3 +118,12 @@ Migrations must stay backward compatible with the previous release (add columns,
 | Database GUI | `railway connect Postgres`, or `npx prisma studio` with `DATABASE_URL` pointed at production (read carefully, write rarely) |
 
 **Never run `npm run db:seed` or `npm run db:reset` against production.** Both erase data. The seed refuses to run with `NODE_ENV=production` or against a non-local database host.
+
+## Keeping data safe across deploys
+
+All cafe data lives in the Postgres database, which is a separate service from the app. Redeploying the app never touches it.
+
+- Each deploy runs `prisma migrate deploy` first. It only applies migrations that have not run yet, and every migration in this repo only adds tables, columns or rules. None deletes data.
+- `npm run db:seed` (sample data) refuses to run in production and against any non-local database.
+- Turn on Railway's Postgres backups so you can recover from mistakes outside the app.
+- Do not move the app to a serverless host such as Vercel: BrewQR needs a long-running server for live updates (Socket.IO) and its background payment checks.

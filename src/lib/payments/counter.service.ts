@@ -28,7 +28,8 @@ export class CounterPaymentService implements PaymentMethodService {
       if (payment.method !== "COUNTER") throw Errors.invalid("Not a counter payment");
       if (payment.customerId !== actor.id) throw Errors.forbidden();
       if (payment.status === "PENDING") return payment.status;
-      await transitionPayment(tx, payment, "PENDING", { actorId: actor.id, source: "CUSTOMER", note: "Awaiting cashier at counter" });
+      const viaQr = payment.counterMode === "UPI";
+      await transitionPayment(tx, payment, "PENDING", { actorId: actor.id, source: "CUSTOMER", note: viaQr ? "Customer paying to cafe UPI QR, awaiting cashier confirmation" : "Awaiting cashier at counter" });
       const order = await tx.order.findUniqueOrThrow({ where: { id: payment.orderId! }, include: { table: true, customer: true } });
       bag.push(Rooms.role("CASHIER"), "payment.pending", {
         paymentId: payment.id,
@@ -37,6 +38,7 @@ export class CounterPaymentService implements PaymentMethodService {
         table: order.table.label,
         customer: order.customer.name,
         amountPaise: payment.amountPaise,
+        counterMode: payment.counterMode,
       });
       bag.push(Rooms.role("OWNER"), "payment.pending", { paymentId: payment.id });
       await audit(tx, { actor, action: "COUNTER_PAYMENT_REQUESTED", entityType: "Payment", entityId: payment.id, metadata: { amountPaise: payment.amountPaise } });
@@ -48,7 +50,7 @@ export class CounterPaymentService implements PaymentMethodService {
 
   async approve(paymentId: string, actor: Actor, input: { mode: CounterMode; cardReference?: string }) {
     assertApprover(actor);
-    if (input.mode === "CARD" && input.cardReference && input.cardReference.length > 40) throw Errors.invalid("Card reference too long");
+    if (input.cardReference && input.cardReference.length > 40) throw Errors.invalid("Reference too long");
     const bag = new EventBag();
     const result = await withTx(async (tx) => {
       const payment = await lockPayment(tx, paymentId);
@@ -62,8 +64,8 @@ export class CounterPaymentService implements PaymentMethodService {
       await transitionPayment(tx, payment, "PAID", {
         actorId: actor.id,
         source: actor.role === "OWNER" ? "OWNER" : "CASHIER",
-        note: `${input.mode} received at counter`,
-        data: { counterMode: input.mode, cardReference: input.mode === "CARD" ? input.cardReference || null : null, decidedById: actor.id, decidedAt: now, paidAt: now },
+        note: input.mode === "UPI" ? "UPI payment to cafe QR confirmed" : `${input.mode} received at counter`,
+        data: { counterMode: input.mode, cardReference: input.mode !== "CASH" ? input.cardReference || null : null, decidedById: actor.id, decidedAt: now, paidAt: now },
       });
       const kot = await confirmOrderAndCreateKot(tx, bag, order.id);
       await audit(tx, {

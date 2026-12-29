@@ -22,8 +22,11 @@ export function validateProductionEnv() {
   const env = process.env;
   const errors: string[] = [];
   const warnings: string[] = [];
-  const required = ["DATABASE_URL", "PUBLIC_BASE_URL", "RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"];
+  const required = ["DATABASE_URL", "PUBLIC_BASE_URL"];
   for (const k of required) if (!env[k]?.trim()) errors.push(`${k} is required`);
+  // Razorpay is optional. If any of its keys is set, all three must be set.
+  const rzp = ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"];
+  if (rzp.some((k) => env[k]?.trim())) for (const k of rzp) if (!env[k]?.trim()) errors.push(`${k} is required when Razorpay is used`);
 
   if ((env.PAYMENT_GATEWAY ?? "").toLowerCase() === "mock") errors.push("PAYMENT_GATEWAY=mock is not allowed in production");
   if (env.DEMO_MODE === "true") errors.push("DEMO_MODE=true is not allowed in production");

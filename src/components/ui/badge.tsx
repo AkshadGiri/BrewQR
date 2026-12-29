@@ -45,4 +45,4 @@ export function OrderStatusBadge({ status }: { status: string }) {
   return <Badge tone={ORDER_TONE[status] ?? "neutral"}>{status === "PENDING_PAYMENT" ? "AWAITING PAYMENT" : status}</Badge>;
 }
 
-export const METHOD_LABEL: Record<string, string> = { UPI: "UPI", WALLET: "Wallet", COUNTER: "Cash/Card", UDHAAR: "Udhaar" };
+export const METHOD_LABEL: Record<string, string> = { UPI: "UPI", WALLET: "Wallet", COUNTER: "Counter", UDHAAR: "Udhaar" };

@@ -42,7 +42,7 @@ export async function dashboard(range: Range) {
   ]);
 
   const by = (m: string, mode?: string) => orderPay.filter((r) => r.method === m && (mode === undefined || r.counterMode === mode)).reduce((s, r) => s + n(r._sum.amountPaise), 0);
-  const upi = by("UPI");
+  const upi = by("UPI") + by("COUNTER", "UPI"); // gateway UPI + UPI paid to the cafe QR
   const cash = by("COUNTER", "CASH");
   const card = by("COUNTER", "CARD");
   const wallet = by("WALLET");

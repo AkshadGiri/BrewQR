@@ -1,11 +1,11 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { Banknote, CreditCard, Check, X, Volume2, VolumeX, Clock, HandCoins, History, NotebookPen, LayoutDashboard } from "lucide-react";
+import { Banknote, CreditCard, QrCode, Check, X, Volume2, VolumeX, Clock, HandCoins, History, NotebookPen, LayoutDashboard } from "lucide-react";
 import { toast } from "sonner";
 import { api, newIdempotencyKey } from "@/lib/client/api";
 import { useRealtime } from "@/lib/client/socket";
-import { chime, unlockAudio } from "@/lib/client/sound";
+import { useAlertSound } from "@/lib/client/sound";
 import { cn, fmtTime, timeAgo } from "@/lib/utils";
 import { formatINR, rupeesToPaise } from "@/lib/money";
 import { Button } from "@/components/ui/button";
@@ -17,23 +17,21 @@ import { LogoutButton, LiveDot } from "@/components/staff/logout";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { RepayDialog } from "@/components/staff/repay-dialog";
 
-type Pending = { id: string; txnRef: string; amountPaise: number; createdAt: string; order: { id: string; orderNumber: number; table: { label: string }; customer: { name: string; phone: string | null }; items: { nameSnapshot: string; quantity: number }[] } };
+type Pending = { id: string; txnRef: string; amountPaise: number; counterMode: "CASH" | "CARD" | "UPI" | null; createdAt: string; order: { id: string; orderNumber: number; table: { label: string }; customer: { name: string; phone: string | null }; items: { nameSnapshot: string; quantity: number }[] } };
 type Recent = { id: string; status: string; amountPaise: number; counterMode: string | null; cardReference: string | null; rejectionReason: string | null; decidedAt: string; decidedBy: { name: string } | null; order: { orderNumber: number; table: { label: string }; customer: { name: string } } };
 type Udhaar = { id: string; outstandingPaise: number; limitPaise: number; isEnabled: boolean; user: { id: string; name: string; phone: string | null } };
 
-const REJECT_REASONS = ["Customer left without paying", "Payment not received", "Card declined", "Duplicate order", "Customer changed mind"];
+const REJECT_REASONS = ["Customer left without paying", "Payment not received", "UPI payment not received", "Card declined", "Duplicate order", "Customer changed mind"];
 
 export default function CashierPage() {
   const [pending, setPending] = React.useState<Pending[] | null>(null);
   const [recent, setRecent] = React.useState<{ items: Recent[]; udhaar: Udhaar[] } | null>(null);
-  const [sound, setSound] = React.useState(false);
   const [approve, setApprove] = React.useState<Pending | null>(null);
   const [reject, setReject] = React.useState<Pending | null>(null);
   const [repay, setRepay] = React.useState<Udhaar | null>(null);
   const [me, setMe] = React.useState<{ name: string; role: string } | null>(null);
   const [, tick] = React.useState(0);
-  const soundRef = React.useRef(sound);
-  soundRef.current = sound;
+  const sound = useAlertSound("cashier");
 
   const load = React.useCallback(() => {
     api<{ items: Pending[] }>("/api/cashier/pending").then((r) => setPending(r.items)).catch((e) => toast.error(e.message));
@@ -50,9 +48,9 @@ export default function CashierPage() {
     };
   }, [load]);
   const live = useRealtime({
-    "payment.pending": (p: { orderNumber: number; table: string; amountPaise: number }) => {
-      if (soundRef.current) chime("new");
-      toast(`New counter payment · #${p.orderNumber} · ${p.table}`, { description: formatINR(p.amountPaise) });
+    "payment.pending": (p: { orderNumber: number; table: string; amountPaise: number; counterMode?: string | null }) => {
+      sound.play("new");
+      toast(`${p.counterMode === "UPI" ? "UPI QR payment to confirm" : "New counter payment"} · #${p.orderNumber} · ${p.table}`, { description: formatINR(p.amountPaise) });
       load();
     },
     "payment.updated": () => load(),
@@ -76,16 +74,8 @@ export default function CashierPage() {
             <p className="text-xs text-ink-400">{me ? `${me.name} · ${me.role.toLowerCase()}` : "…"} · every action is logged with your name and time</p>
           </div>
           <LiveDot on={live} />
-          <Button
-            variant={sound ? "success" : "outline"}
-            size="sm"
-            onClick={() => {
-              unlockAudio();
-              setSound((s) => !s);
-              if (!sound) chime("new");
-            }}
-          >
-            {sound ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />} Sound {sound ? "on" : "off"}
+          <Button variant={sound.on ? "success" : "outline"} size="sm" onClick={sound.toggle} aria-pressed={sound.on} title={sound.blocked && sound.on ? "Tap anywhere once to allow sound" : undefined}>
+            {sound.on ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />} {sound.on ? "Sound on" : "Muted"}
           </Button>
           {me?.role === "OWNER" && <Link href="/admin" className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold hover:bg-black/5"><LayoutDashboard className="h-4 w-4" /> Dashboard</Link>}
           <ThemeToggle />
@@ -101,7 +91,7 @@ export default function CashierPage() {
           {!pending ? (
             <div className="flex justify-center py-16"><Spinner /></div>
           ) : pending.length === 0 ? (
-            <EmptyState icon={<Check className="h-6 w-6" />} title="All clear" body="New cash/card requests will appear here instantly, with a chime if sound is on." />
+            <EmptyState icon={<Check className="h-6 w-6" />} title="All clear" body="New cash, card and UPI QR payments appear here instantly, with a chime if sound is on." />
           ) : (
             <ul className="divide-y divide-cream-200">
               {pending.map((p) => {
@@ -113,6 +103,7 @@ export default function CashierPage() {
                     <div className="col-span-2 min-w-0 md:col-span-1">
                       <p className="truncate text-sm font-bold">{p.order.customer.name}</p>
                       <p className="truncate text-xs text-ink-400">{p.order.items.map((i) => `${i.quantity}× ${i.nameSnapshot}`).join(", ")}</p>
+                      {p.counterMode === "UPI" && <Badge tone="sky" className="mt-1"><QrCode className="mr-1 h-3 w-3" />UPI QR · verify</Badge>}
                     </div>
                     <span className="text-lg font-bold tabular-nums md:text-right">{formatINR(p.amountPaise, { decimals: true })}</span>
                     <span className={cn("flex items-center gap-1 justify-self-end text-xs font-semibold md:justify-self-start", mins >= 5 ? "text-berry" : "text-ink-400")}><Clock className="h-3.5 w-3.5" /> {mins < 1 ? "just now" : `${mins} min`}</span>
@@ -126,7 +117,7 @@ export default function CashierPage() {
             </ul>
           )}
           <p className="border-t border-cream-200 bg-cream-50 px-5 py-3 text-xs text-ink-400">
-            On approve: choose Cash or Card (+ card ref). The KOT is sent to the kitchen immediately. On reject: a reason is required, the customer is notified and no KOT is created.
+            On approve: choose Cash, Card or UPI. For UPI, first check that the money reached the cafe UPI app (amount and order number). The KOT is sent to the kitchen immediately. On reject: a reason is required, the customer is notified and no KOT is created.
           </p>
         </section>
 
@@ -175,11 +166,11 @@ export default function CashierPage() {
 }
 
 function ApproveDialog({ p, me, onClose, onDone }: { p: Pending | null; me?: string; onClose: () => void; onDone: () => void }) {
-  const [mode, setMode] = React.useState<"CASH" | "CARD">("CASH");
+  const [mode, setMode] = React.useState<"CASH" | "CARD" | "UPI">("CASH");
   const [ref, setRef] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   React.useEffect(() => {
-    setMode("CASH");
+    setMode(p?.counterMode === "UPI" ? "UPI" : "CASH");
     setRef("");
   }, [p]);
   if (!p) return null;
@@ -190,14 +181,16 @@ function ApproveDialog({ p, me, onClose, onDone }: { p: Pending | null; me?: str
           <p className="text-xs font-semibold uppercase tracking-wide text-ink-400">Collect from {p.order.customer.name} · {p.order.table.label}</p>
           <p className="mt-1 font-display text-4xl font-semibold tabular-nums">{formatINR(p.amountPaise, { decimals: true })}</p>
         </div>
-        <div className="grid grid-cols-2 gap-2">
-          {(["CASH", "CARD"] as const).map((m) => (
+        <div className="grid grid-cols-3 gap-2">
+          {(["CASH", "CARD", "UPI"] as const).map((m) => (
             <button key={m} onClick={() => setMode(m)} className={cn("flex flex-col items-center gap-1.5 rounded-2xl border-2 py-4 text-sm font-bold", mode === m ? "border-ink bg-cream-100" : "border-cream-300")}>
-              {m === "CASH" ? <Banknote className="h-6 w-6" /> : <CreditCard className="h-6 w-6" />} {m === "CASH" ? "Cash" : "Card"}
+              {m === "CASH" ? <Banknote className="h-6 w-6" /> : m === "CARD" ? <CreditCard className="h-6 w-6" /> : <QrCode className="h-6 w-6" />} {m === "CASH" ? "Cash" : m === "CARD" ? "Card" : "UPI"}
             </button>
           ))}
         </div>
+        {mode === "UPI" && <p className="rounded-xl bg-saffron-50 px-3 py-2 text-xs font-semibold text-saffron-700">Approve only after you see {formatINR(p.amountPaise, { decimals: true })} received in the cafe UPI app or bank SMS.</p>}
         {mode === "CARD" && <Field label="Card / POS reference (optional)" htmlFor="ref"><Input id="ref" value={ref} maxLength={40} onChange={(e) => setRef(e.target.value)} placeholder="e.g. last 4 digits or POS slip no." /></Field>}
+        {mode === "UPI" && <Field label="UPI reference / UTR (optional)" htmlFor="ref"><Input id="ref" value={ref} maxLength={40} onChange={(e) => setRef(e.target.value)} placeholder="12-digit UTR or last 4 digits" /></Field>}
         <p className="text-xs text-ink-400">Will be recorded as received by <b>{me}</b> at {fmtTime(new Date())}.</p>
         <Button
           variant="success"
@@ -219,7 +212,7 @@ function ApproveDialog({ p, me, onClose, onDone }: { p: Pending | null; me?: str
             }
           }}
         >
-          <Check className="h-5 w-5" /> {formatINR(p.amountPaise)} received by {mode.toLowerCase()}
+          <Check className="h-5 w-5" /> {formatINR(p.amountPaise)} received by {mode === "UPI" ? "UPI" : mode.toLowerCase()}
         </Button>
       </div>
     </Dialog>

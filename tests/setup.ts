@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { Client } from "pg";
 import { beforeAll } from "vitest";
@@ -19,7 +19,10 @@ beforeAll(async () => {
   const c = new Client({ connectionString: testUrl });
   await c.connect();
   await c.query(`DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;`);
-  const sql = readFileSync(path.join(__dirname, "..", "prisma", "migrations", "0001_init", "migration.sql"), "utf8");
-  await c.query(sql);
+  // Apply every migration in order, exactly as "prisma migrate deploy" does in production.
+  const dir = path.join(__dirname, "..", "prisma", "migrations");
+  for (const m of readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort()) {
+    await c.query(readFileSync(path.join(dir, m, "migration.sql"), "utf8"));
+  }
   await c.end();
 });

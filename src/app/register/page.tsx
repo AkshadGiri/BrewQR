@@ -45,8 +45,8 @@ function Register() {
         }}
       >
         <Field label="Full name" htmlFor="n"><Input id="n" value={f.name} onChange={set("name")} autoComplete="name" required /></Field>
-        <Field label="Mobile number" htmlFor="p"><Input id="p" inputMode="numeric" value={f.phone} onChange={set("phone")} autoComplete="tel" placeholder="98765 43210" required /></Field>
-        <Field label="Email (optional)" htmlFor="e"><Input id="e" type="email" value={f.email} onChange={set("email")} autoComplete="email" /></Field>
+        <Field label="Mobile number" htmlFor="p"><Input id="p" type="tel" inputMode="tel" value={f.phone} onChange={set("phone")} autoComplete="tel" placeholder="98765 43210" required /></Field>
+        <Field label="Email (optional)" htmlFor="e"><Input id="e" type="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={f.email} onChange={set("email")} autoComplete="email" /></Field>
         <Field label="Password" htmlFor="pw" hint="At least 6 characters"><Input id="pw" type="password" value={f.password} onChange={set("password")} autoComplete="new-password" required /></Field>
         <Button type="submit" size="lg" className="w-full" loading={busy}>Create account</Button>
       </form>
